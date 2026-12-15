@@ -1,1 +1,104 @@
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#075e35">
+<title>WhatsApp Cyber Customer Portal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#04130d;color:#fff;font-family:Arial,sans-serif;min-height:100vh}
+header{text-align:center;padding:25px 12px;background:linear-gradient(135deg,#062d1b,#087c48,#03170d);border-bottom:2px solid #20e879}
+.logo{width:75px;height:75px;border-radius:50%;background:#20d878;color:#05351f;display:grid;place-items:center;font-size:42px;margin:auto;box-shadow:0 0 25px #20d878}
+header h1{color:#20e879;margin:12px 0 5px}header p{font-size:10px;letter-spacing:3px;color:#c0e9d0}
+.container{max-width:450px;margin:auto;padding:15px}
+.card{background:linear-gradient(145deg,#103b28,#071e13);border:1px solid #176d42;border-radius:16px;padding:19px;margin-bottom:17px;box-shadow:0 8px 25px #0005}
+h2{color:#26e887;margin-top:0}
+input{width:100%;padding:14px;margin:9px 0;border:1px solid #23794b;background:#061810;color:white;border-radius:9px;font-size:15px}
+button{width:100%;padding:14px;margin-top:9px;border:0;border-radius:9px;background:#20d878;color:#032b19;font-weight:bold;font-size:14px;cursor:pointer}
+button.secondary{background:#153e2c;color:#c1ffda;border:1px solid #258b52}
+.hidden{display:none!important}.price{font-size:29px;font-weight:bold}.green{color:#26e887}
+.small{font-size:12px;color:#a1c1ae;line-height:1.7}
+.service{background:linear-gradient(145deg,#10452d,#071b11);border:1px solid #20b66a;border-radius:16px;padding:20px;margin-bottom:17px}
+.service .icon{font-size:38px}.notice{background:#061a11;border:1px dashed #20d878;border-radius:11px;padding:15px;line-height:2}
+.request{background:#0b281b;border:1px solid #225c3c;border-radius:11px;padding:13px;margin:10px 0;overflow-wrap:anywhere}
+.status{color:#ffd16b;font-weight:bold}footer{text-align:center;color:#719b83;font-size:11px;padding:25px}
+</style>
+</head>
+<body>
+<header><div class="logo">☏</div><h1>WHATSAPP CYBER</h1><p>PREMIUM CUSTOMER PORTAL</p></header>
+<div class="container">
+<section id="register" class="card">
+<h2>✦ CREATE ACCOUNT</h2><p class="small">Register your customer account.</p>
+<input id="regName" placeholder="Full Name" autocomplete="name">
+<input id="regPhone" type="tel" placeholder="Mobile Number 03XXXXXXXXX" autocomplete="tel">
+<input id="regPass" type="password" placeholder="Create Password" autocomplete="new-password">
+<button onclick="register()">CREATE ACCOUNT</button>
+<p class="small">Already have an account?</p><button class="secondary" onclick="showPage('login')">LOGIN</button>
+</section>
+<section id="login" class="card hidden">
+<h2>✦ CUSTOMER LOGIN</h2>
+<input id="logPhone" placeholder="Mobile Number" autocomplete="username">
+<input id="logPass" type="password" placeholder="Password" autocomplete="current-password">
+<button onclick="login()">LOGIN TO ACCOUNT</button><button class="secondary" onclick="showPage('register')">CREATE ACCOUNT</button>
+</section>
+<section id="dashboard" class="hidden">
+<div class="card"><h2>WELCOME BACK 💚</h2><p id="welcomeName" class="green"></p><p class="small">Choose a service below.</p><button class="secondary" onclick="logout()">LOGOUT</button></div>
+<div class="service"><div class="icon">🚫</div><h2>BAN WHATSAPP</h2><div class="price">Rs. 1,500</div><p class="small">Official reporting and support-request assistance only. This service cannot directly ban an account.</p><button onclick="openOrder('BAN',1500)">BAN REQUEST</button></div>
+<div class="service"><div class="icon">🛡️</div><h2>UNBAN WHATSAPP</h2><div class="price">Rs. 2,500</div><p class="small">Assistance preparing an official WhatsApp account recovery appeal.</p><button onclick="openOrder('UNBAN',2500)">UNBAN REQUEST</button></div>
+<div id="order" class="card hidden">
+<h2 id="orderTitle">REQUEST</h2><div class="price green" id="orderPrice"></div>
+<label class="small" for="waNumber">WhatsApp number</label><input id="waNumber" type="tel" placeholder="03XXXXXXXXX">
+<div class="notice"><strong class="green">💚 JAZZCASH PAYMENT</strong><br>Account Number: <strong>03216720399</strong><br>Account Name: <strong>Benazir Khatoon</strong><button class="secondary" onclick="copyPayment()">COPY NUMBER</button></div>
+<label class="small" for="trx">Payment Transaction ID</label><input id="trx" placeholder="Enter Transaction ID">
+<label class="small" for="photo">Payment screenshot (optional)</label><input id="photo" type="file" accept="image/*">
+<button onclick="submitOrder()">SUBMIT REQUEST</button><button class="secondary" onclick="closeOrder()">CANCEL</button>
+</div>
+<div class="card"><h2>📋 MY REQUESTS</h2><div id="history" class="small">No requests yet.</div></div>
+</section>
+</div>
+<footer>WHATSAPP CYBER • CUSTOMER REQUEST PORTAL</footer>
+<script>
+const USERS_KEY="wa_cyber_users",REQUESTS_KEY="wa_cyber_requests";
+let currentUser=null,selectedService="",selectedPrice=0;
+function getData(key){try{return JSON.parse(localStorage.getItem(key)||"[]")}catch(e){return []}}
+function saveData(key,data){localStorage.setItem(key,JSON.stringify(data))}
+function showPage(page){["register","login","dashboard"].forEach(id=>document.getElementById(id).classList.add("hidden"));document.getElementById(page).classList.remove("hidden")}
+function register(){
+ const name=document.getElementById("regName").value.trim(),phone=document.getElementById("regPhone").value.trim(),password=document.getElementById("regPass").value;
+ if(!name||!/^03\d{9}$/.test(phone)||password.length<6){alert("Enter your name, a valid Pakistani mobile number and a password of at least 6 characters.");return}
+ const users=getData(USERS_KEY);if(users.some(u=>u.phone===phone)){alert("Account already exists. Please login.");return}
+ users.push({name,phone,password});saveData(USERS_KEY,users);
+ alert("Account created successfully. Please login.");document.getElementById("logPhone").value=phone;showPage("login")
+}
+function login(){
+ const phone=document.getElementById("logPhone").value.trim(),password=document.getElementById("logPass").value;
+ const user=getData(USERS_KEY).find(u=>u.phone===phone&&u.password===password);
+ if(!user){alert("Incorrect mobile number or password.");return}
+ currentUser=user;document.getElementById("welcomeName").textContent=user.name;showPage("dashboard");renderHistory()
+}
+function logout(){currentUser=null;document.getElementById("logPass").value="";showPage("login")}
+function openOrder(type,price){selectedService=type;selectedPrice=price;document.getElementById("orderTitle").textContent=type+" WHATSAPP REQUEST";document.getElementById("orderPrice").textContent="Rs. "+price;document.getElementById("order").classList.remove("hidden");document.getElementById("order").scrollIntoView({behavior:"smooth"})}
+function closeOrder(){document.getElementById("order").classList.add("hidden")}
+function copyPayment(){if(navigator.clipboard?.writeText){navigator.clipboard.writeText("03216720399").then(()=>alert("JazzCash number copied.")).catch(()=>alert("JazzCash: 03216720399"))}else alert("JazzCash: 03216720399")}
+function submitOrder(){
+ if(!currentUser){alert("Please login first.");showPage("login");return}
+ const number=document.getElementById("waNumber").value.trim(),transaction=document.getElementById("trx").value.trim(),file=document.getElementById("photo").files[0];
+ if(!/^03\d{9}$/.test(number)){alert("Enter a valid Pakistani mobile number.");return}
+ if(!transaction){alert("Enter your payment transaction ID.");return}
+ if(file&&file.size>2*1024*1024){alert("Screenshot must be smaller than 2 MB.");return}
+ const requests=getData(REQUESTS_KEY),request={id:"WA"+Date.now(),customerName:currentUser.name,customerPhone:currentUser.phone,whatsappNumber:number,service:selectedService,price:selectedPrice,transactionID:transaction,screenshotName:file?file.name:"",status:"Pending",date:new Date().toLocaleString()};
+ requests.push(request);saveData(REQUESTS_KEY,requests);
+ document.getElementById("waNumber").value="";document.getElementById("trx").value="";document.getElementById("photo").value="";closeOrder();
+ alert("REQUEST SENT SUCCESSFULLY!\nRequest ID: "+request.id+"\nYour request is pending review.");renderHistory()
+}
+function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderHistory(){
+ if(!currentUser)return;
+ const requests=getData(REQUESTS_KEY).filter(r=>r.customerPhone===currentUser.phone).reverse(),box=document.getElementById("history");
+ if(!requests.length){box.textContent="No requests submitted yet.";return}
+ box.innerHTML=requests.map(r=>`<div class="request"><strong>${escapeHTML(r.service)} REQUEST</strong><p>Request ID: ${escapeHTML(r.id)}</p><p>Number: ${escapeHTML(r.whatsappNumber)}</p><p>Price: Rs. ${r.price}</p><p>Transaction: ${escapeHTML(r.transactionID)}</p><p>Status: <span class="status">${escapeHTML(r.status)}</span></p><p class="small">${escapeHTML(r.date)}</p></div>`).join("")
+}
+</script>
+</body>
+</html>
