@@ -8,21 +8,25 @@
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
 *{box-sizing:border-box}
 body{margin:0;background:#050b09;color:#effff5;font-family:Inter,Arial,sans-serif;min-height:100vh}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 15% 10%,#00d87925,transparent 35%),radial-gradient(circle at 90% 85%,#00a96820,transparent 35%);z-index:-1}
+
 header{max-width:1100px;margin:auto;padding:22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #19432e}
 .brand{display:flex;align-items:center;gap:12px}
 .logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#9bffd0,#19ed91);display:grid;place-items:center;color:#032012;font-size:27px;box-shadow:0 0 25px #19ed9150}
 .brand h2{font:700 16px Orbitron;margin:0}
 .brand small{color:#19ed91;letter-spacing:3px;font-size:9px}
 .online{color:#19ed91;font-size:10px;border:1px solid #19ed9140;padding:8px 12px;border-radius:30px}
+
 main{max-width:1050px;margin:auto;padding:40px 18px}
 .hero{text-align:center;margin-bottom:28px}
 .tag{display:inline-block;color:#19ed91;border:1px solid #19ed9140;background:#19ed9110;padding:8px 14px;border-radius:30px;font-size:10px;letter-spacing:2px}
 .hero h1{font:800 clamp(27px,6vw,46px) Orbitron;margin:20px 0 10px}
 .hero h1 span{color:#19ed91}
 .hero p,.muted{color:#91a99c;font-size:12px;line-height:1.8}
+
 .panel{max-width:460px;margin:20px auto;padding:26px;border:1px solid #205d3e;border-radius:20px;background:linear-gradient(145deg,#10291d,#07130c);box-shadow:0 18px 55px #0008}
 .panel h2{font:700 19px Orbitron;margin:0 0 8px}
 label{display:block;color:#b8d5c4;font-size:11px;margin:15px 0 7px}
@@ -35,18 +39,20 @@ button:active{transform:scale(.98)}
 .switch{text-align:center;margin-top:18px;color:#91a99c;font-size:12px}
 .switch button{border:0;background:none;color:#19ed91}
 .hidden{display:none!important}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:20px;border:1px solid #205d3e;border-radius:16px;background:#10291d;margin-bottom:20px}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:20px;border:1px solid #205d3e;border-radius:16px;background:#10291d;margin-bottom:18px}
 .top h2{margin:0 0 8px;font-size:18px}
 .top p{margin:0;color:#91a99c;font-size:12px}
-.top-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.top-actions button,.top-actions a{width:auto;margin:0;padding:12px 14px;border-radius:9px;font-size:11px;text-decoration:none}
+.top-actions{display:flex;gap:9px;align-items:center}
+.top-actions button{width:auto;margin:0;padding:11px 14px;border-radius:9px;font-size:11px}
 .logout{background:#3d171b;color:#ffb6b6;border:1px solid #8c373d}
 .payment-toggle{background:linear-gradient(100deg,#f1d48b,#c49b4c);color:#1d1607;border:0}
-.admin-btn{display:inline-block;background:#087b48;color:white;border:1px solid #19ed91}
+
 .payment-panel{padding:18px;margin-bottom:24px;border:1px solid #c49b4c;border-radius:15px;background:linear-gradient(145deg,#302713,#171b10)}
 .payment-panel h3{color:#f1d48b;margin:0 0 12px;font:700 15px Orbitron}
 .payment-panel p{font-size:13px;line-height:1.8;margin:7px 0}
-.payment-panel button{max-width:240px}
+.payment-panel .secondary{max-width:240px}
+
 .heading{font:700 16px Orbitron;margin:28px 0 16px}
 .services{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
 .service{padding:21px;border:1px solid #236443;border-radius:16px;background:linear-gradient(145deg,#102d20,#07140d);transition:.2s}
@@ -56,11 +62,13 @@ button:active{transform:scale(.98)}
 .price{font:700 21px Orbitron;color:#19ed91;margin:12px 0}
 .service p{color:#91a99c;font-size:11px;line-height:1.7;min-height:52px}
 .service button{width:100%;padding:12px;border:0;border-radius:9px;background:#19ed91;color:#03150c;font-size:10px}
+
 .order,.history{margin-top:24px;padding:22px;border:1px solid #236443;border-radius:16px;background:#0b1d13}
 .order h2{font:700 17px Orbitron}
 .request{padding:14px;margin-top:12px;background:#10251a;border:1px solid #24583d;border-radius:10px;font-size:12px;line-height:1.9;overflow-wrap:anywhere}
 .pending{color:#ffd27b}
 footer{text-align:center;color:#648575;padding:25px;border-top:1px solid #1b3b2b;font-size:10px;letter-spacing:2px}
+
 @media(max-width:700px){
 .services{grid-template-columns:1fr}
 .service p{min-height:0}
@@ -68,21 +76,26 @@ main{padding-top:28px}
 .panel{padding:21px}
 .top{align-items:flex-start}
 .top-actions{width:100%}
-.top-actions button,.top-actions a{flex:1;text-align:center}
+.top-actions button{flex:1}
 }
 </style>
 </head>
 
 <body>
+
 <header>
 <div class="brand">
 <div class="logo">☏</div>
-<div><h2>WHATSAPP CYBER</h2><small>CUSTOMER PORTAL</small></div>
+<div>
+<h2>WHATSAPP CYBER</h2>
+<small>CUSTOMER PORTAL</small>
+</div>
 </div>
 <div class="online">● SYSTEM ONLINE</div>
 </header>
 
 <main>
+
 <section class="hero" id="hero">
 <span class="tag">✦ PREMIUM CUSTOMER SERVICES ✦</span>
 <h1>WELCOME TO <span>CYBER PORTAL</span></h1>
@@ -92,27 +105,43 @@ main{padding-top:28px}
 <section class="panel" id="register">
 <h2>CREATE ACCOUNT</h2>
 <p class="muted">Register your customer account.</p>
+
 <label>FULL NAME</label>
 <input id="regName" placeholder="Your full name">
+
 <label>MOBILE NUMBER</label>
 <input id="regPhone" type="tel" placeholder="03XXXXXXXXX">
+
 <label>PASSWORD</label>
 <input id="regPass" type="password" placeholder="Create password">
+
 <label>CONFIRM PASSWORD</label>
 <input id="regConfirm" type="password" placeholder="Confirm password">
+
 <button class="primary" onclick="register()">CREATE ACCOUNT</button>
-<div class="switch">Already registered? <button onclick="page('login')">LOGIN</button></div>
+
+<div class="switch">
+Already registered?
+<button onclick="page('login')">LOGIN</button>
+</div>
 </section>
 
 <section class="panel hidden" id="login">
 <h2>CUSTOMER LOGIN</h2>
 <p class="muted">Login to your personal account.</p>
+
 <label>MOBILE NUMBER</label>
 <input id="loginPhone" type="tel" placeholder="03XXXXXXXXX">
+
 <label>PASSWORD</label>
 <input id="loginPass" type="password" placeholder="Your password">
+
 <button class="primary" onclick="loginUser()">LOGIN TO PORTAL</button>
-<div class="switch">New customer? <button onclick="page('register')">CREATE ACCOUNT</button></div>
+
+<div class="switch">
+New customer?
+<button onclick="page('register')">CREATE ACCOUNT</button>
+</div>
 </section>
 
 <section class="hidden" id="dashboard">
@@ -122,23 +151,27 @@ main{padding-top:28px}
 <h2>WELCOME BACK</h2>
 <p id="welcomeName"></p>
 </div>
+
 <div class="top-actions">
-<button class="payment-toggle" onclick="togglePayment()">💳 ADD PAYMENT</button>
-<a class="admin-btn" href="https://wa.me/923216720399" target="_blank" rel="noopener">🟢 ADMIN WHATSAPP</a>
+<button class="payment-toggle" onclick="togglePaymentPanel()">
+💳 ADD PAYMENT
+</button>
 <button class="logout" onclick="logout()">LOGOUT</button>
 </div>
 </div>
 
-<div class="payment-panel hidden" id="paymentPanel">
+<!-- One shared payment details section -->
+<div class="payment-panel hidden" id="sharedPayment">
 <h3>💳 JAZZCASH PAYMENT DETAILS</h3>
 <p>Account Number: <strong>03216720399</strong></p>
 <p>Account Name: <strong>Benazir Khatoon</strong></p>
-<button class="secondary" onclick="copyPayment()">📋 COPY ACCOUNT NUMBER</button>
+<button class="secondary" onclick="copyPayment()">COPY ACCOUNT NUMBER</button>
 </div>
 
 <h2 class="heading">AVAILABLE SERVICES</h2>
 
 <div class="services">
+
 <div class="service">
 <div class="service-icon">🚫</div>
 <h3>BAN WHATSAPP</h3>
@@ -162,23 +195,27 @@ main{padding-top:28px}
 <p>Guidance for lawful and authorized records only.</p>
 <button onclick="openOrder('WHATSAPP CDR',3500)">SELECT SERVICE</button>
 </div>
+
 </div>
 
 <div class="order hidden" id="order">
 <h2 id="orderTitle">SERVICE REQUEST</h2>
 <div class="price" id="orderPrice"></div>
+
 <label>WHATSAPP NUMBER</label>
 <input id="waNumber" type="tel" placeholder="03XXXXXXXXX">
 
 <div id="cdrFields" class="hidden">
 <label>AUTHORIZED CDR REFERENCE</label>
 <input id="cdrNumber" placeholder="Reference number">
+
 <label>RECEIVER EMAIL</label>
 <input id="receiverEmail" type="email" placeholder="Email address">
 </div>
 
 <label>TRANSACTION ID</label>
 <input id="trx" placeholder="Enter payment transaction ID">
+
 <label>PAYMENT SCREENSHOT (OPTIONAL)</label>
 <input id="photo" type="file" accept="image/*">
 
@@ -190,6 +227,7 @@ main{padding-top:28px}
 <h2 class="heading">📋 MY REQUEST HISTORY</h2>
 <div id="historyList" class="muted">No requests yet.</div>
 </div>
+
 </section>
 </main>
 
@@ -198,15 +236,17 @@ main{padding-top:28px}
 <script>
 const USERS="wa_cyber_users";
 const REQUESTS="wa_cyber_requests";
-const PAYMENT_NUMBER="03216720399";
 
 let currentUser=null;
 let selectedService="";
 let selectedPrice=0;
 
 function read(key){
-try{return JSON.parse(localStorage.getItem(key)||"[]")}
-catch(e){return []}
+try{
+return JSON.parse(localStorage.getItem(key)||"[]");
+}catch(e){
+return [];
+}
 }
 
 function save(key,value){
@@ -228,22 +268,30 @@ let pass=document.getElementById("regPass").value;
 let confirm=document.getElementById("regConfirm").value;
 
 if(!name||!/^03\d{9}$/.test(phone)){
-alert("Enter name and valid mobile number.");return;
+alert("Enter name and valid mobile number.");
+return;
 }
+
 if(pass.length<6){
-alert("Password must be at least 6 characters.");return;
+alert("Password must be at least 6 characters.");
+return;
 }
+
 if(pass!==confirm){
-alert("Passwords do not match.");return;
+alert("Passwords do not match.");
+return;
 }
 
 let users=read(USERS);
+
 if(users.some(u=>u.phone===phone)){
-alert("Account already exists.");return;
+alert("Account already exists.");
+return;
 }
 
 users.push({name,phone,password:pass});
 save(USERS,users);
+
 alert("Account created. Please login.");
 document.getElementById("loginPhone").value=phone;
 page("login");
@@ -252,10 +300,12 @@ page("login");
 function loginUser(){
 let phone=document.getElementById("loginPhone").value.trim();
 let pass=document.getElementById("loginPass").value;
+
 let user=read(USERS).find(u=>u.phone===phone&&u.password===pass);
 
 if(!user){
-alert("Incorrect mobile number or password.");return;
+alert("Incorrect mobile number or password.");
+return;
 }
 
 currentUser=user;
@@ -267,32 +317,37 @@ renderHistory();
 function logout(){
 currentUser=null;
 closeOrder();
-document.getElementById("paymentPanel").classList.add("hidden");
+document.getElementById("sharedPayment").classList.add("hidden");
 page("login");
 }
 
-function togglePayment(){
-document.getElementById("paymentPanel").classList.toggle("hidden");
-}
-
-function copyPayment(){
-if(navigator.clipboard&&window.isSecureContext){
-navigator.clipboard.writeText(PAYMENT_NUMBER)
-.then(()=>alert("JazzCash number copied."))
-.catch(()=>alert("JazzCash: "+PAYMENT_NUMBER));
-}else{
-alert("JazzCash: "+PAYMENT_NUMBER);
-}
+function togglePaymentPanel(){
+document.getElementById("sharedPayment").classList.toggle("hidden");
 }
 
 function openOrder(service,price){
 selectedService=service;
 selectedPrice=price;
+
 document.getElementById("orderTitle").textContent=service+" REQUEST";
 document.getElementById("orderPrice").textContent="Rs. "+price;
+
 document.getElementById("cdrFields").classList.toggle("hidden",service!=="WHATSAPP CDR");
+
 document.getElementById("order").classList.remove("hidden");
 document.getElementById("order").scrollIntoView({behavior:"smooth"});
+}
+
+function copyPayment(){
+const number="03216720399";
+
+if(navigator.clipboard&&window.isSecureContext){
+navigator.clipboard.writeText(number)
+.then(()=>alert("JazzCash number copied."))
+.catch(()=>alert("JazzCash: "+number));
+}else{
+alert("JazzCash: "+number);
+}
 }
 
 function closeOrder(){
@@ -302,7 +357,8 @@ document.getElementById("order").classList.add("hidden");
 function submitRequest(){
 if(!currentUser){
 alert("Please login first.");
-page("login");return;
+page("login");
+return;
 }
 
 let number=document.getElementById("waNumber").value.trim();
@@ -310,23 +366,30 @@ let trx=document.getElementById("trx").value.trim();
 let file=document.getElementById("photo").files[0];
 
 if(!/^03\d{9}$/.test(number)){
-alert("Enter valid WhatsApp number.");return;
+alert("Enter valid WhatsApp number.");
+return;
 }
+
 if(!trx){
-alert("Enter payment transaction ID.");return;
+alert("Enter payment transaction ID.");
+return;
 }
+
 if(file&&file.size>2*1024*1024){
-alert("Screenshot must be smaller than 2 MB.");return;
+alert("Screenshot must be smaller than 2 MB.");
+return;
 }
 
 let cdr=document.getElementById("cdrNumber").value.trim();
 let email=document.getElementById("receiverEmail").value.trim();
 
 if(selectedService==="WHATSAPP CDR"&&(!cdr||!email)){
-alert("Enter authorized CDR reference and receiver email.");return;
+alert("Enter authorized CDR reference and receiver email.");
+return;
 }
 
 let requests=read(REQUESTS);
+
 let request={
 id:"WA"+Date.now(),
 customerName:currentUser.name,
@@ -351,12 +414,17 @@ document.getElementById(id).value="";
 
 closeOrder();
 renderHistory();
+
 alert("Request submitted. Status: Pending.");
 }
 
 function esc(v){
 return String(v).replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
 }[c]));
 }
 
@@ -370,7 +438,8 @@ let items=read(REQUESTS)
 let box=document.getElementById("historyList");
 
 if(!items.length){
-box.textContent="No requests submitted yet.";return;
+box.textContent="No requests submitted yet.";
+return;
 }
 
 box.innerHTML=items.map(r=>`
@@ -388,5 +457,6 @@ Date: ${esc(r.date)}
 
 page("register");
 </script>
+
 </body>
 </html>
