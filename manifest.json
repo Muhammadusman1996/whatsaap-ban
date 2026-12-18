@@ -1,1 +1,16 @@
-
+{
+  "name": "WhatsApp Cyber Customer Portal",
+  "short_name": "WA Cyber",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#04130d",
+  "theme_color": "#075e35",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
