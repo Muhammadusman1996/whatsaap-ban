@@ -145,6 +145,94 @@ app.post('/api/logout', (req, res) => {
   });
 });
 
+// Customer submit ban/service request AFTER checking balance
+app.post('/api/requests', async (req, res) => {
+  try {
+    const customerId = String(req.body.customerId || '').trim();
+    const phone = String(req.body.phone || '').trim();
+    const reason = String(req.body.reason || 'Ban request').trim().slice(0, 300);
+    const amount = Number(req.body.amount);
+
+    if (!customerId) {
+      return res.status(400).json({ error: 'Customer ID is required.' });
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({ error: 'Enter a valid request amount.' });
+    }
+
+    const customerRef = db.collection('customers').doc(customerId);
+    const requestRef = db.collection('requests').doc();
+    const paymentRef = customerRef.collection('payments').doc();
+
+    const result = await db.runTransaction(async transaction => {
+      const customerDoc = await transaction.get(customerRef);
+
+      if (!customerDoc.exists) {
+        const err = new Error('Customer not found.');
+        err.statusCode = 404;
+        throw err;
+      }
+
+      const customer = customerDoc.data();
+
+      if (customer.blocked === true || customer.deleted === true) {
+        const err = new Error('Customer account is blocked or disabled.');
+        err.statusCode = 403;
+        throw err;
+      }
+
+      const currentBalance = Number(customer.balance || 0);
+
+      if (!Number.isFinite(currentBalance) || currentBalance < amount) {
+        const err = new Error('Insufficient balance.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const newBalance = currentBalance - amount;
+
+      transaction.update(customerRef, {
+        balance: newBalance,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      transaction.set(requestRef, {
+        customerId,
+        phone: phone || customer.phone || '',
+        reason,
+        amount,
+        status: 'Pending',
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      transaction.set(paymentRef, {
+        amount: -amount,
+        note: `Request charge: ${reason}`,
+        type: 'debit',
+        requestId: requestRef.id,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        source: 'request'
+      });
+
+      return { requestId: requestRef.id, balance: newBalance };
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: 'Request submitted and balance deducted.',
+      requestId: result.requestId,
+      balance: result.balance
+    });
+  } catch (error) {
+    console.error('Create request error:', error);
+    const status = error.statusCode || 500;
+    return res.status(status).json({
+      error: error.message || 'Could not submit request.'
+    });
+  }
+});
+
 // Dashboard counts
 app.get('/api/admin/counts', requireAdmin, async (req, res) => {
   try {
@@ -312,7 +400,7 @@ app.get('/api/admin/requests', requireAdmin, async (req, res) => {
   }
 });
 
-// Approve / Reject payment request
+// Approve / Reject payment request (refunds balance on Reject if charged)
 app.post(
   '/api/admin/requests/:id',
   requireAdmin,
@@ -341,6 +429,29 @@ app.post(
           throw new Error('This request has already been reviewed.');
         }
 
+        if (status === 'Rejected' && request.customerId && Number(request.amount) > 0) {
+          const customerRef = db.collection('customers').doc(request.customerId);
+          const customerDoc = await transaction.get(customerRef);
+
+          if (customerDoc.exists) {
+            const refundAmount = Number(request.amount);
+            transaction.update(customerRef, {
+              balance: admin.firestore.FieldValue.increment(refundAmount),
+              updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+
+            const refundRef = customerRef.collection('payments').doc();
+            transaction.set(refundRef, {
+              amount: refundAmount,
+              note: `Refund for rejected request ${requestRef.id}`,
+              type: 'refund',
+              requestId: requestRef.id,
+              createdAt: admin.firestore.FieldValue.serverTimestamp(),
+              source: 'admin'
+            });
+          }
+        }
+
         transaction.update(requestRef, {
           status,
           reviewedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -366,7 +477,7 @@ app.post(
 app.use(express.static(path.join(__dirname, '..')));
 
 app.get('/admin', (req, res) => {
-    res.sendFile(path.join(__dirname, 'admin.html'));
+  res.sendFile(path.join(__dirname, 'admin.html'));
 });
 
 app.get('/', (req, res) => {
