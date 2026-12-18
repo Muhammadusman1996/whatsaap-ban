@@ -1,9 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#075e35">
+<link rel="manifest" href="/manifest.json">
 <title>WhatsApp Cyber Customer Portal</title>
 
 <style>
@@ -24,12 +24,16 @@ button.secondary{background:#153e2c;color:#c1ffda;border:1px solid #258b52}
 .green{color:#26e887}
 .small{font-size:12px;color:#a1c1ae;line-height:1.7}
 .service .icon{font-size:38px}
-.notice{background:#061a11;border:1px dashed #20d878;border-radius:11px;padding:15px;line-height:2}
 .request{background:#0b281b;border:1px solid #225c3c;border-radius:11px;padding:13px;margin:10px 0;overflow-wrap:anywhere}
-.status{color:#ffd16b;font-weight:bold}
-.actions{display:flex;gap:9px}
-.actions button{width:50%}
+.status{font-weight:bold;padding:2px 8px;border-radius:6px;display:inline-block}
+.status.pending{color:#ffd16b;background:#3a2d0b}
+.status.process{color:#7dd3fc;background:#0c2d42}
+.status.done{color:#4ade80;background:#0b331d}
+.status.rejected{color:#f87171;background:#3b1114}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+.actions button{flex:1 1 45%}
 .contact-link{display:block;text-align:center;text-decoration:none;background:#20d878;color:#032b19;padding:14px;border-radius:9px;font-weight:bold;margin-top:12px}
+.install-bar{margin-top:12px}
 footer{text-align:center;color:#719b83;font-size:11px;padding:25px}
 </style>
 </head>
@@ -40,6 +44,9 @@ footer{text-align:center;color:#719b83;font-size:11px;padding:25px}
 <div class="logo">☏</div>
 <h1>WHATSAPP CYBER</h1>
 <p>PREMIUM CUSTOMER PORTAL</p>
+<div id="installWrap" class="container install-bar hidden">
+  <button id="installBtn" type="button">📲 INSTALL APP</button>
+</div>
 </header>
 
 <div class="container">
@@ -136,15 +143,15 @@ footer{text-align:center;color:#719b83;font-size:11px;padding:25px}
 <button class="secondary" onclick="closePayment()">CANCEL</button>
 </div>
 
-<!-- REQUEST HISTORY -->
+<!-- REQUEST STATEMENT -->
 <div class="card">
-<h2>📋 MY REQUESTS</h2>
+<h2>📋 MY REQUEST STATEMENT</h2>
 <div id="history" class="small">No requests yet.</div>
 </div>
 
-<!-- PAYMENT HISTORY -->
+<!-- PAYMENT STATEMENT -->
 <div class="card">
-<h2>💰 MY PAYMENTS</h2>
+<h2>💰 MY PAYMENT STATEMENT</h2>
 <div id="paymentHistory" class="small">No payments submitted yet.</div>
 </div>
 
@@ -168,6 +175,7 @@ const PAYMENTS_KEY="wa_cyber_payments";
 let currentUser=null;
 let selectedService="";
 let selectedPrice=0;
+let deferredInstallPrompt=null;
 
 function getData(key){
  try{
@@ -259,7 +267,7 @@ function closeOrder(){
  document.getElementById("order").classList.add("hidden");
 }
 
-function submitOrder(){
+async function submitOrder(){
  if(!currentUser){
   alert("Please login first.");
   showPage("login");
@@ -283,6 +291,26 @@ function submitOrder(){
   status:"Pending",
   date:new Date().toLocaleString()
  };
+
+ // Optional backend sync if /api/requests is wired
+ if(selectedPrice>0){
+  try{
+   const res=await fetch("/api/requests",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+     customerId:currentUser.phone,
+     phone:number,
+     reason:selectedService+" WHATSAPP REQUEST",
+     amount:selectedPrice
+    })
+   });
+   if(res.ok){
+    const data=await res.json();
+    if(data.requestId)request.id=data.requestId;
+   }
+  }catch(_e){}
+ }
 
  const requests=getData(REQUESTS_KEY);
  requests.push(request);
@@ -369,6 +397,20 @@ function escapeHTML(value){
  }[c]));
 }
 
+function getStatusClass(status){
+ const s=String(status||"Pending").toLowerCase();
+ if(s.includes("process"))return "process";
+ if(s.includes("approve")||s.includes("complet"))return "done";
+ if(s.includes("reject"))return "rejected";
+ return "pending";
+}
+
+function formatStatusLabel(status){
+ const s=String(status||"Pending");
+ if(s.toLowerCase()==="approved")return "Completed / Approved";
+ return s;
+}
+
 function renderHistory(){
  if(!currentUser)return;
 
@@ -389,7 +431,7 @@ function renderHistory(){
    <p>Request ID: ${escapeHTML(r.id)}</p>
    <p>WhatsApp Number: ${escapeHTML(r.whatsappNumber)}</p>
    <p>Price: ${r.price? "Rs. "+r.price:"Contact Admin"}</p>
-   <p>Status: <span class="status">${escapeHTML(r.status)}</span></p>
+   <p>Statement: <span class="status ${getStatusClass(r.status)}">${escapeHTML(formatStatusLabel(r.status))}</span></p>
    <p class="small">${escapeHTML(r.date)}</p>
   </div>
  `).join("");
@@ -416,10 +458,31 @@ function renderPayments(){
    <p>Amount: Rs. ${p.amount}</p>
    <p>Method: ${escapeHTML(p.method)}</p>
    <p>Transaction ID: ${escapeHTML(p.transactionID)}</p>
-   <p>Status: <span class="status">${escapeHTML(p.status)}</span></p>
+   <p>Statement: <span class="status ${getStatusClass(p.status)}">${escapeHTML(formatStatusLabel(p.status))}</span></p>
    <p class="small">${escapeHTML(p.date)}</p>
   </div>
  `).join("");
+}
+
+// PWA Install Prompt
+window.addEventListener("beforeinstallprompt",e=>{
+ e.preventDefault();
+ deferredInstallPrompt=e;
+ document.getElementById("installWrap").classList.remove("hidden");
+});
+
+document.getElementById("installBtn").addEventListener("click",async()=>{
+ if(!deferredInstallPrompt)return;
+ deferredInstallPrompt.prompt();
+ await deferredInstallPrompt.userChoice;
+ deferredInstallPrompt=null;
+ document.getElementById("installWrap").classList.add("hidden");
+});
+
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("/sw.js").catch(()=>{});
+ });
 }
 </script>
 
