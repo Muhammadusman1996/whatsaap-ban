@@ -1,1 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#fff;font-family:Arial,sans-serif}
+header{padding:18px;background:#111c30;display:flex;justify-content:space-between;align-items:center}
+h2{margin:0;color:#25d366}
+main{padding:18px;max-width:1100px;margin:auto}
+input,button{padding:12px;border-radius:8px;border:0;margin:5px 0}
+input{background:#1c2940;color:white;width:100%}
+button{cursor:pointer;font-weight:bold;background:#25d366;color:#07130b}
+button:disabled{opacity:.5}
+.red{background:#e74c3c;color:white}
+.orange{background:#e69b27;color:#111}
+.card{background:#142139;padding:16px;border-radius:12px;margin:12px 0}
+.hidden{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1}
+.small{color:#aab8ce;font-size:13px}
+.item{background:#1c2b45;padding:13px;border-radius:9px;margin:10px 0;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>
+  <h2>ADMIN PANEL</h2>
+  <button id="logoutBtn" class="red hidden">Logout</button>
+</header>
 
+<main>
+  <section id="loginBox" class="card">
+    <h3>Admin Login</h3>
+    <input id="email" type="email" placeholder="Admin email" autocomplete="username">
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="loginBtn">Login</button>
+    <p id="message" class="small"></p>
+  </section>
+
+  <section id="panel" class="hidden">
+    <div class="card">
+      <h3>Dashboard</h3>
+      <div id="counts">Loading...</div>
+      <div class="row">
+        <button id="customersBtn">Customers</button>
+        <button id="requestsBtn">Payment Requests</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Customers</h3>
+      <div id="customers">Loading...</div>
+    </div>
+
+    <div class="card">
+      <h3>Payment Requests</h3>
+      <div id="requests">Select Payment Requests</div>
+    </div>
+  </section>
+</main>
+
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+
+async function api(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || 'Request failed: ' + response.status);
+  }
+
+  return data;
+}
+
+function showMessage(text, error = false) {
+  $('message').textContent = text;
+  $('message').style.color = error ? '#ff7777' : '#aab8ce';
+}
+
+function showLogin() {
+  $('loginBox').classList.remove('hidden');
+  $('panel').classList.add('hidden');
+  $('logoutBtn').classList.add('hidden');
+}
+
+function showPanel() {
+  $('loginBox').classList.add('hidden');
+  $('panel').classList.remove('hidden');
+  $('logoutBtn').classList.remove('hidden');
+}
+
+async function checkSession() {
+  try {
+    const result = await api('/api/session');
+
+    if (result.authenticated) {
+      showPanel();
+      await loadCounts();
+      await loadCustomers();
+    } else {
+      showLogin();
+    }
+  } catch (error) {
+    showLogin();
+    showMessage('Please login to continue.');
+  }
+}
+
+$('loginBtn').onclick = async () => {
+  const email = $('email').value.trim();
+  const password = $('password').value;
+
+  if (!email || !password) {
+    showMessage('Enter email and password.', true);
+    return;
+  }
+
+  $('loginBtn').disabled = true;
+  showMessage('Checking login...');
+
+  try {
+    await api('/api/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    });
+
+    $('password').value = '';
+    showPanel();
+
+    await loadCounts();
+    await loadCustomers();
+
+    showMessage('Login successful.');
+  } catch (error) {
+    showMessage(error.message, true);
+  } finally {
+    $('loginBtn').disabled = false;
+  }
+};
+
+$('logoutBtn').onclick = async () => {
+  try {
+    await api('/api/logout', {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+
+  showLogin();
+  showMessage('Logged out.');
+};
+
+async function loadCounts() {
+  try {
+    const data = await api('/api/admin/counts');
+
+    $('counts').textContent =
+      'Total Customers: ' + (data.customers ?? 0) +
+      ' | Total Requests: ' + (data.requests ?? 0);
+  } catch (error) {
+    $('counts').textContent = error.message;
+  }
+}
+
+async function loadCustomers() {
+  $('customers').textContent = 'Loading customers...';
+
+  try {
+    const customers = await api('/api/admin/customers');
+    $('customers').replaceChildren();
+
+    if (!Array.isArray(customers) || customers.length === 0) {
+      $('customers').textContent = 'No customers found.';
+      return;
+    }
+
+    customers.forEach(customer => {
+      const box = document.createElement('div');
+      box.className = 'item';
+
+      const title = document.createElement('h3');
+      title.textContent = customer.name || 'Customer';
+
+      const info = document.createElement('p');
+      info.textContent =
+        'Phone: ' + (customer.phone || 'N/A') +
+        ' | Balance: Rs. ' + Number(customer.balance || 0) +
+        ' | UID: ' + customer.id;
+
+      const amount = document.createElement('input');
+      amount.type = 'number';
+      amount.min = '1';
+      amount.placeholder = 'Payment amount (Rs.)';
+
+      const note = document.createElement('input');
+      note.placeholder = 'Payment note / reference';
+
+      const add = document.createElement('button');
+      add.textContent = 'Add Payment';
+      add.onclick = () => addPayment(customer.id, amount.value, note.value);
+
+      const blocked = customer.blocked === true || customer.deleted === true;
+
+      const block = document.createElement('button');
+      block.className = blocked ? 'orange' : 'red';
+      block.textContent = blocked ? 'Unblock Account' : 'Block Account';
+      block.onclick = () => changeBlock(customer.id, !blocked);
+
+      const del = document.createElement('button');
+      del.className = 'red';
+      del.textContent = 'Delete Account';
+      del.onclick = () => deleteCustomer(customer.id);
+
+      box.append(title, info, amount, note, add, block, del);
+      $('customers').appendChild(box);
+    });
+
+  } catch (error) {
+    $('customers').textContent = error.message;
+  }
+}
+
+async function addPayment(uid, value, note) {
+  const amount = Number(value);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    alert('Enter a valid payment amount.');
+    return;
+  }
+
+  if (!confirm('Add Rs. ' + amount + ' to this customer balance?')) return;
+
+  try {
+    await api('/api/admin/customers/' + encodeURIComponent(uid) + '/payment', {
+      method: 'POST',
+      body: JSON.stringify({ amount, note })
+    });
+
+    alert('Payment added successfully.');
+    await loadCustomers();
+    await loadCounts();
+  } catch (error) {
+    alert('Payment error: ' + error.message);
+  }
+}
+
+async function changeBlock(uid, blocked) {
+  if (!confirm(blocked ? 'Block this account?' : 'Unblock this account?')) return;
+
+  try {
+    await api('/api/admin/customers/' + encodeURIComponent(uid) + '/block', {
+      method: 'POST',
+      body: JSON.stringify({ blocked })
+    });
+
+    alert(blocked ? 'Account blocked.' : 'Account unblocked.');
+    await loadCustomers();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function deleteCustomer(uid) {
+  if (!confirm('Disable this customer account?')) return;
+
+  try {
+    await api('/api/admin/customers/' + encodeURIComponent(uid), {
+      method: 'DELETE'
+    });
+
+    alert('Customer account disabled.');
+    await loadCustomers();
+    await loadCounts();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function loadRequests() {
+  $('requests').textContent = 'Loading requests...';
+
+  try {
+    const requests = await api('/api/admin/requests');
+    $('requests').replaceChildren();
+
+    if (!Array.isArray(requests) || requests.length === 0) {
+      $('requests').textContent = 'No requests found.';
+      return;
+    }
+
+    requests.forEach(request => {
+      const box = document.createElement('div');
+      box.className = 'item';
+
+      const details = document.createElement('p');
+      details.textContent =
+        'Service: ' + (request.service || '') +
+        ' | Phone: ' + (request.whatsappNumber || '') +
+        ' | Price: Rs. ' + (request.price || 0) +
+        ' | Transaction: ' + (request.transactionID || '') +
+        ' | Status: ' + (request.status || 'Pending') +
+        ' | Customer UID: ' + (request.customerId || '');
+
+      box.appendChild(details);
+
+      if (request.screenshotURL) {
+        const link = document.createElement('a');
+        link.href = request.screenshotURL;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'View payment screenshot';
+        link.style.color = '#25d366';
+        box.appendChild(link);
+      }
+
+      const approve = document.createElement('button');
+      approve.textContent = 'Approve';
+      approve.onclick = () => updateRequest(request.id, 'Approved');
+
+      const reject = document.createElement('button');
+      reject.textContent = 'Reject';
+      reject.className = 'red';
+      reject.onclick = () => updateRequest(request.id, 'Rejected');
+
+      box.append(approve, reject);
+      $('requests').appendChild(box);
+    });
+
+  } catch (error) {
+    $('requests').textContent = error.message;
+  }
+}
+
+async function updateRequest(id, status) {
+  if (!confirm('Set request status to ' + status + '?')) return;
+
+  try {
+    await api('/api/admin/requests/' + encodeURIComponent(id), {
+      method: 'POST',
+      body: JSON.stringify({ status })
+    });
+
+    alert('Request updated.');
+    await loadRequests();
+    await loadCounts();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+$('customersBtn').onclick = loadCustomers;
+$('requestsBtn').onclick = loadRequests;
+
+checkSession();
+</script>
+</body>
+</html>
