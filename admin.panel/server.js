@@ -45,7 +45,7 @@ app.use(async (req, res, next) => {
 
     next();
   } catch (error) {
-    return res.status(500).json({ error: 'سرور کی خرابی' });
+    return res.status(500).json({ error: 'سرور کی خرابی' 
   }
 };
 
