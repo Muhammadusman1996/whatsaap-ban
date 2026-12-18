@@ -278,6 +278,6 @@ window.openOrder = openOrder;
 window.togglePayment = togglePayment;
 window.copyPayment = copyPayment;
 window.submitRequest = submitRequest;
-if ('serviceWorker' in navigator) {
-navigator.serviceWorker.register('/sw.js');
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
 }
