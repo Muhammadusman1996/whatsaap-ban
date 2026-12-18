@@ -25,6 +25,29 @@ if (!admin.apps.length) {
     credential: admin.credential.cert(serviceAccount)
   });
 }
+app.use(async (req, res, next) => {
+  if (req.path === '/login' || req.path === '/register') {
+    return next();
+  }
+
+  try {
+    const userId = req.user?.uid;
+    if (!userId) {
+      return res.status(401).json({ error: 'صارف لاگ ان نہیں ہے' });
+    }
+
+    const userDoc = await db.collection('users').doc(userId).get();
+
+    const requiredAmount = 1500;
+    if (!userDoc.exists || userDoc.data().balance < requiredAmount) {
+      return res.status(403).json({ error: 'بیلنس ناکافی ہے، براہ کرم بیلنس ایڈ کریں' });
+    }
+
+    next();
+  } catch (error) {
+    return res.status(500).json({ error: 'سرور کی خرابی' });
+  }
+};
 
 const db = admin.firestore();
 
