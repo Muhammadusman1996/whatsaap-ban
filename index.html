@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#050b09">
 <title>WhatsApp Cyber</title>
+
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap');
 *{box-sizing:border-box}
@@ -34,10 +35,18 @@ button:active{transform:scale(.98)}
 .switch{text-align:center;margin-top:18px;color:#91a99c;font-size:12px}
 .switch button{border:0;background:none;color:#19ed91}
 .hidden{display:none!important}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px;border:1px solid #205d3e;border-radius:16px;background:#10291d;margin-bottom:25px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:20px;border:1px solid #205d3e;border-radius:16px;background:#10291d;margin-bottom:20px}
 .top h2{margin:0 0 8px;font-size:18px}
 .top p{margin:0;color:#91a99c;font-size:12px}
-.logout{background:#3d171b;color:#ffb6b6;border:1px solid #8c373d;border-radius:8px;padding:10px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.top-actions button,.top-actions a{width:auto;margin:0;padding:12px 14px;border-radius:9px;font-size:11px;text-decoration:none}
+.logout{background:#3d171b;color:#ffb6b6;border:1px solid #8c373d}
+.payment-toggle{background:linear-gradient(100deg,#f1d48b,#c49b4c);color:#1d1607;border:0}
+.admin-btn{display:inline-block;background:#087b48;color:white;border:1px solid #19ed91}
+.payment-panel{padding:18px;margin-bottom:24px;border:1px solid #c49b4c;border-radius:15px;background:linear-gradient(145deg,#302713,#171b10)}
+.payment-panel h3{color:#f1d48b;margin:0 0 12px;font:700 15px Orbitron}
+.payment-panel p{font-size:13px;line-height:1.8;margin:7px 0}
+.payment-panel button{max-width:240px}
 .heading{font:700 16px Orbitron;margin:28px 0 16px}
 .services{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
 .service{padding:21px;border:1px solid #236443;border-radius:16px;background:linear-gradient(145deg,#102d20,#07140d);transition:.2s}
@@ -49,21 +58,30 @@ button:active{transform:scale(.98)}
 .service button{width:100%;padding:12px;border:0;border-radius:9px;background:#19ed91;color:#03150c;font-size:10px}
 .order,.history{margin-top:24px;padding:22px;border:1px solid #236443;border-radius:16px;background:#0b1d13}
 .order h2{font:700 17px Orbitron}
-.payment{padding:16px;margin-top:15px;border:1px dashed #d6b66b;border-radius:12px;background:#d6b66b0c}
-.payment h3{color:#d6b66b;font-size:13px}
-.payment p{font-size:12px;line-height:1.8}
-.gold{width:100%;padding:13px;border:0;border-radius:9px;background:linear-gradient(100deg,#f1d48b,#c49b4c);color:#1d1607;margin-top:15px}
 .request{padding:14px;margin-top:12px;background:#10251a;border:1px solid #24583d;border-radius:10px;font-size:12px;line-height:1.9;overflow-wrap:anywhere}
 .pending{color:#ffd27b}
 footer{text-align:center;color:#648575;padding:25px;border-top:1px solid #1b3b2b;font-size:10px;letter-spacing:2px}
-@media(max-width:700px){.services{grid-template-columns:1fr}.service p{min-height:0}main{padding-top:28px}.panel{padding:21px}}
+@media(max-width:700px){
+.services{grid-template-columns:1fr}
+.service p{min-height:0}
+main{padding-top:28px}
+.panel{padding:21px}
+.top{align-items:flex-start}
+.top-actions{width:100%}
+.top-actions button,.top-actions a{flex:1;text-align:center}
+}
 </style>
 </head>
+
 <body>
 <header>
-<div class="brand"><div class="logo">☏</div><div><h2>WHATSAPP CYBER</h2><small>CUSTOMER PORTAL</small></div></div>
+<div class="brand">
+<div class="logo">☏</div>
+<div><h2>WHATSAPP CYBER</h2><small>CUSTOMER PORTAL</small></div>
+</div>
 <div class="online">● SYSTEM ONLINE</div>
 </header>
+
 <main>
 <section class="hero" id="hero">
 <span class="tag">✦ PREMIUM CUSTOMER SERVICES ✦</span>
@@ -72,139 +90,302 @@ footer{text-align:center;color:#648575;padding:25px;border-top:1px solid #1b3b2b
 </section>
 
 <section class="panel" id="register">
-<h2>CREATE ACCOUNT</h2><p class="muted">Register your customer account.</p>
-<label>FULL NAME</label><input id="regName" placeholder="Your full name">
-<label>MOBILE NUMBER</label><input id="regPhone" type="tel" placeholder="03XXXXXXXXX">
-<label>PASSWORD</label><input id="regPass" type="password" placeholder="Create password">
-<label>CONFIRM PASSWORD</label><input id="regConfirm" type="password" placeholder="Confirm password">
+<h2>CREATE ACCOUNT</h2>
+<p class="muted">Register your customer account.</p>
+<label>FULL NAME</label>
+<input id="regName" placeholder="Your full name">
+<label>MOBILE NUMBER</label>
+<input id="regPhone" type="tel" placeholder="03XXXXXXXXX">
+<label>PASSWORD</label>
+<input id="regPass" type="password" placeholder="Create password">
+<label>CONFIRM PASSWORD</label>
+<input id="regConfirm" type="password" placeholder="Confirm password">
 <button class="primary" onclick="register()">CREATE ACCOUNT</button>
 <div class="switch">Already registered? <button onclick="page('login')">LOGIN</button></div>
 </section>
 
 <section class="panel hidden" id="login">
-<h2>CUSTOMER LOGIN</h2><p class="muted">Login to your personal account.</p>
-<label>MOBILE NUMBER</label><input id="loginPhone" type="tel" placeholder="03XXXXXXXXX">
-<label>PASSWORD</label><input id="loginPass" type="password" placeholder="Your password">
+<h2>CUSTOMER LOGIN</h2>
+<p class="muted">Login to your personal account.</p>
+<label>MOBILE NUMBER</label>
+<input id="loginPhone" type="tel" placeholder="03XXXXXXXXX">
+<label>PASSWORD</label>
+<input id="loginPass" type="password" placeholder="Your password">
 <button class="primary" onclick="loginUser()">LOGIN TO PORTAL</button>
 <div class="switch">New customer? <button onclick="page('register')">CREATE ACCOUNT</button></div>
 </section>
 
 <section class="hidden" id="dashboard">
-<div class="top"><div><h2>WELCOME BACK</h2><p id="welcomeName"></p></div><button class="logout" onclick="logout()">LOGOUT</button></div>
+
+<div class="top">
+<div>
+<h2>WELCOME BACK</h2>
+<p id="welcomeName"></p>
+</div>
+<div class="top-actions">
+<button class="payment-toggle" onclick="togglePayment()">💳 ADD PAYMENT</button>
+<a class="admin-btn" href="https://wa.me/923111111111" target="_blank" rel="noopener">🟢 ADMIN WHATSAPP</a>
+<button class="logout" onclick="logout()">LOGOUT</button>
+</div>
+</div>
+
+<div class="payment-panel hidden" id="paymentPanel">
+<h3>💳 JAZZCASH PAYMENT DETAILS</h3>
+<p>Account Number: <strong>03216720399</strong></p>
+<p>Account Name: <strong>Benazir Khatoon</strong></p>
+<button class="secondary" onclick="copyPayment()">📋 COPY ACCOUNT NUMBER</button>
+</div>
+
 <h2 class="heading">AVAILABLE SERVICES</h2>
+
 <div class="services">
-<div class="service"><div class="service-icon">🚫</div><h3>BAN WHATSAPP</h3><div class="price">Rs. 1,500</div><p>Legitimate reporting and official support request assistance.</p><button onclick="openOrder('BAN WHATSAPP',1500)">SELECT SERVICE</button></div>
-<div class="service"><div class="service-icon">🛡️</div><h3>UNBAN WHATSAPP</h3><div class="price">Rs. 2,500</div><p>Help preparing an official account recovery appeal.</p><button onclick="openOrder('UNBAN WHATSAPP',2500)">SELECT SERVICE</button></div>
-<div class="service"><div class="service-icon">📄</div><h3>WHATSAPP CDR</h3><div class="price">Rs. 3,500</div><p>Guidance for lawful and authorized records only.</p><button onclick="openOrder('WHATSAPP CDR',3500)">SELECT SERVICE</button></div>
+<div class="service">
+<div class="service-icon">🚫</div>
+<h3>BAN WHATSAPP</h3>
+<div class="price">Rs. 1,500</div>
+<p>Legitimate reporting and official support request assistance only.</p>
+<button onclick="openOrder('BAN WHATSAPP',1500)">SELECT SERVICE</button>
+</div>
+
+<div class="service">
+<div class="service-icon">🛡️</div>
+<h3>UNBAN WHATSAPP</h3>
+<div class="price">Rs. 2,500</div>
+<p>Help preparing an official account recovery appeal.</p>
+<button onclick="openOrder('UNBAN WHATSAPP',2500)">SELECT SERVICE</button>
+</div>
+
+<div class="service">
+<div class="service-icon">📄</div>
+<h3>WHATSAPP CDR</h3>
+<div class="price">Rs. 3,500</div>
+<p>Guidance for lawful and authorized records only.</p>
+<button onclick="openOrder('WHATSAPP CDR',3500)">SELECT SERVICE</button>
+</div>
 </div>
 
 <div class="order hidden" id="order">
-<h2 id="orderTitle">SERVICE REQUEST</h2><div class="price" id="orderPrice"></div>
-<label>WHATSAPP NUMBER</label><input id="waNumber" type="tel" placeholder="03XXXXXXXXX">
+<h2 id="orderTitle">SERVICE REQUEST</h2>
+<div class="price" id="orderPrice"></div>
+<label>WHATSAPP NUMBER</label>
+<input id="waNumber" type="tel" placeholder="03XXXXXXXXX">
+
 <div id="cdrFields" class="hidden">
-<label>AUTHORIZED CDR REFERENCE</label><input id="cdrNumber" placeholder="Reference number">
-<label>RECEIVER EMAIL</label><input id="receiverEmail" type="email" placeholder="Email address">
+<label>AUTHORIZED CDR REFERENCE</label>
+<input id="cdrNumber" placeholder="Reference number">
+<label>RECEIVER EMAIL</label>
+<input id="receiverEmail" type="email" placeholder="Email address">
 </div>
-<button class="gold" onclick="showPayment()">＋ ADD PAYMENT</button>
-<div class="payment hidden" id="payment">
-<h3>✦ Upaisa PAYMENT</h3>
-<p>Account Number: <strong>03216720399</strong></p>
-<p>Account Name: <strong>Benazir Khatoon</strong></p>
-<button class="secondary" onclick="copyPayment()">COPY ACCOUNT NUMBER</button>
-</div>
-<div id="transactionFields" class="hidden">
-<label>TRANSACTION ID</label><input id="trx" placeholder="Enter payment transaction ID">
-<label>PAYMENT SCREENSHOT (OPTIONAL)</label><input id="photo" type="file" accept="image/*">
-</div>
+
+<label>TRANSACTION ID</label>
+<input id="trx" placeholder="Enter payment transaction ID">
+<label>PAYMENT SCREENSHOT (OPTIONAL)</label>
+<input id="photo" type="file" accept="image/*">
+
 <button class="primary" onclick="submitRequest()">SUBMIT REQUEST</button>
 <button class="secondary" onclick="closeOrder()">CANCEL</button>
 </div>
 
-<div class="history"><h2 class="heading">📋 MY REQUEST HISTORY</h2><div id="historyList" class="muted">No requests yet.</div></div>
+<div class="history">
+<h2 class="heading">📋 MY REQUEST HISTORY</h2>
+<div id="historyList" class="muted">No requests yet.</div>
+</div>
 </section>
 </main>
+
 <footer>WHATSAPP CYBER • CUSTOMER PORTAL</footer>
 
 <script>
 const USERS="wa_cyber_users";
 const REQUESTS="wa_cyber_requests";
-let currentUser=null,selectedService="",selectedPrice=0;
+const PAYMENT_NUMBER="03216720399";
 
-function read(key){try{return JSON.parse(localStorage.getItem(key)||"[]")}catch(e){return []}}
-function save(key,value){localStorage.setItem(key,JSON.stringify(value))}
+let currentUser=null;
+let selectedService="";
+let selectedPrice=0;
+
+function read(key){
+try{return JSON.parse(localStorage.getItem(key)||"[]")}
+catch(e){return []}
+}
+
+function save(key,value){
+localStorage.setItem(key,JSON.stringify(value));
+}
+
 function page(id){
-["register","login","dashboard"].forEach(x=>document.getElementById(x).classList.add("hidden"));
+["register","login","dashboard"].forEach(x=>{
+document.getElementById(x).classList.add("hidden");
+});
 document.getElementById(id).classList.remove("hidden");
 document.getElementById("hero").classList.toggle("hidden",id==="dashboard");
 }
+
 function register(){
 let name=document.getElementById("regName").value.trim();
 let phone=document.getElementById("regPhone").value.trim();
 let pass=document.getElementById("regPass").value;
 let confirm=document.getElementById("regConfirm").value;
-if(!name||!/^03\d{9}$/.test(phone)){alert("Enter name and valid mobile number.");return}
-if(pass.length<6){alert("Password must be at least 6 characters.");return}
-if(pass!==confirm){alert("Passwords do not match.");return}
-let users=read(USERS);
-if(users.some(u=>u.phone===phone)){alert("Account already exists.");return}
-users.push({name,phone,password:pass});save(USERS,users);
-alert("Account created. Please login.");
-document.getElementById("loginPhone").value=phone;page("login");
+
+if(!name||!/^03\d{9}$/.test(phone)){
+alert("Enter name and valid mobile number.");return;
 }
+if(pass.length<6){
+alert("Password must be at least 6 characters.");return;
+}
+if(pass!==confirm){
+alert("Passwords do not match.");return;
+}
+
+let users=read(USERS);
+if(users.some(u=>u.phone===phone)){
+alert("Account already exists.");return;
+}
+
+users.push({name,phone,password:pass});
+save(USERS,users);
+alert("Account created. Please login.");
+document.getElementById("loginPhone").value=phone;
+page("login");
+}
+
 function loginUser(){
 let phone=document.getElementById("loginPhone").value.trim();
 let pass=document.getElementById("loginPass").value;
 let user=read(USERS).find(u=>u.phone===phone&&u.password===pass);
-if(!user){alert("Incorrect mobile number or password.");return}
+
+if(!user){
+alert("Incorrect mobile number or password.");return;
+}
+
 currentUser=user;
 document.getElementById("welcomeName").textContent=user.name;
-page("dashboard");renderHistory();
+page("dashboard");
+renderHistory();
 }
-function logout(){currentUser=null;closeOrder();page("login")}
+
+function logout(){
+currentUser=null;
+closeOrder();
+document.getElementById("paymentPanel").classList.add("hidden");
+page("login");
+}
+
+function togglePayment(){
+document.getElementById("paymentPanel").classList.toggle("hidden");
+}
+
+function copyPayment(){
+if(navigator.clipboard&&window.isSecureContext){
+navigator.clipboard.writeText(PAYMENT_NUMBER)
+.then(()=>alert("JazzCash number copied."))
+.catch(()=>alert("JazzCash: "+PAYMENT_NUMBER));
+}else{
+alert("JazzCash: "+PAYMENT_NUMBER);
+}
+}
+
 function openOrder(service,price){
-selectedService=service;selectedPrice=price;
+selectedService=service;
+selectedPrice=price;
 document.getElementById("orderTitle").textContent=service+" REQUEST";
 document.getElementById("orderPrice").textContent="Rs. "+price;
 document.getElementById("cdrFields").classList.toggle("hidden",service!=="WHATSAPP CDR");
-document.getElementById("payment").classList.add("hidden");
-document.getElementById("transactionFields").classList.add("hidden");
 document.getElementById("order").classList.remove("hidden");
 document.getElementById("order").scrollIntoView({behavior:"smooth"});
 }
-function showPayment(){
-document.getElementById("payment").classList.remove("hidden");
-document.getElementById("transactionFields").classList.remove("hidden");
+
+function closeOrder(){
+document.getElementById("order").classList.add("hidden");
 }
-function copyPayment(){
-if(navigator.clipboard&&window.isSecureContext){
-navigator.clipboard.writeText("03216720399").then(()=>alert("Number copied.")).catch(()=>alert("JazzCash: 03216720399"));
-}else alert("JazzCash: 03216720399");
-}
-function closeOrder(){document.getElementById("order").classList.add("hidden")}
+
 function submitRequest(){
-if(!currentUser){alert("Please login first.");page("login");return}
+if(!currentUser){
+alert("Please login first.");
+page("login");return;
+}
+
 let number=document.getElementById("waNumber").value.trim();
 let trx=document.getElementById("trx").value.trim();
-if(!/^03\d{9}$/.test(number)){alert("Enter valid WhatsApp number.");return}
-if(document.getElementById("payment").classList.contains("hidden")){alert("Press ADD PAYMENT first.");return}
-if(!trx){alert("Enter transaction ID.");return}
+let file=document.getElementById("photo").files[0];
+
+if(!/^03\d{9}$/.test(number)){
+alert("Enter valid WhatsApp number.");return;
+}
+if(!trx){
+alert("Enter payment transaction ID.");return;
+}
+if(file&&file.size>2*1024*1024){
+alert("Screenshot must be smaller than 2 MB.");return;
+}
+
 let cdr=document.getElementById("cdrNumber").value.trim();
 let email=document.getElementById("receiverEmail").value.trim();
-if(selectedService==="WHATSAPP CDR"&&(!cdr||!email)){alert("Enter authorized CDR reference and receiver email.");return}
+
+if(selectedService==="WHATSAPP CDR"&&(!cdr||!email)){
+alert("Enter authorized CDR reference and receiver email.");return;
+}
+
 let requests=read(REQUESTS);
-let request={id:"WA"+Date.now(),customerName:currentUser.name,customerPhone:currentUser.phone,service:selectedService,price:selectedPrice,number,transaction:trx,cdr,email,status:"Pending",date:new Date().toLocaleString()};
-requests.push(request);save(REQUESTS,requests);
-["waNumber","trx","cdrNumber","receiverEmail","photo"].forEach(id=>document.getElementById(id).value="");
-closeOrder();renderHistory();
+let request={
+id:"WA"+Date.now(),
+customerName:currentUser.name,
+customerPhone:currentUser.phone,
+service:selectedService,
+price:selectedPrice,
+number:number,
+transaction:trx,
+cdr:cdr,
+email:email,
+screenshotName:file?file.name:"",
+status:"Pending",
+date:new Date().toLocaleString()
+};
+
+requests.push(request);
+save(REQUESTS,requests);
+
+["waNumber","trx","cdrNumber","receiverEmail","photo"].forEach(id=>{
+document.getElementById(id).value="";
+});
+
+closeOrder();
+renderHistory();
 alert("Request submitted. Status: Pending.");
 }
-function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function renderHistory(){
-let items=read(REQUESTS).filter(r=>r.customerPhone===currentUser.phone).reverse();
-let box=document.getElementById("historyList");
-if(!items.length){box.textContent="No requests submitted yet.";return}
-box.innerHTML=items.map(r=>`<div class="request"><strong>${esc(r.service)}</strong><br>Request ID: ${esc(r.id)}<br>Number: ${esc(r.number)}<br>Price: Rs. ${Number(r.price).toLocaleString()}<br>Transaction: ${esc(r.transaction)}<br>Status: <span class="pending">${esc(r.status)}</span><br>Date: ${esc(r.date)}</div>`).join("");
+
+function esc(v){
+return String(v).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
 }
+
+function renderHistory(){
+if(!currentUser)return;
+
+let items=read(REQUESTS)
+.filter(r=>r.customerPhone===currentUser.phone)
+.reverse();
+
+let box=document.getElementById("historyList");
+
+if(!items.length){
+box.textContent="No requests submitted yet.";return;
+}
+
+box.innerHTML=items.map(r=>`
+<div class="request">
+<strong>${esc(r.service)}</strong><br>
+Request ID: ${esc(r.id)}<br>
+Number: ${esc(r.number)}<br>
+Price: Rs. ${Number(r.price).toLocaleString()}<br>
+Transaction: ${esc(r.transaction)}<br>
+Status: <span class="pending">${esc(r.status)}</span><br>
+Date: ${esc(r.date)}
+</div>
+`).join("");
+}
+
 page("register");
 </script>
 </body>
