@@ -2,42 +2,52 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#061b12">
-<title>WhatsApp Cyber</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#075e35">
+<title>WhatsApp Cyber Customer Portal</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#04130d;color:white;font-family:Arial,sans-serif}
-header{text-align:center;padding:25px;background:linear-gradient(135deg,#062d1b,#087c48);border-bottom:2px solid #20e879}
-.logo{font-size:45px}
-h1{color:#20e879;margin:8px}
-.container{max-width:460px;margin:auto;padding:15px}
-.card,.service{background:linear-gradient(145deg,#103b28,#071e13);border:1px solid #176d42;border-radius:16px;padding:19px;margin-bottom:16px}
+body{margin:0;background:#04130d;color:#fff;font-family:Arial,sans-serif}
+header{text-align:center;padding:25px 12px;background:linear-gradient(135deg,#062d1b,#087c48,#03170d);border-bottom:2px solid #20e879}
+.logo{width:75px;height:75px;border-radius:50%;background:#20d878;color:#05351f;display:grid;place-items:center;font-size:42px;margin:auto}
+header h1{color:#20e879;margin:12px 0 5px}
+header p{font-size:10px;letter-spacing:3px;color:#c0e9d0}
+.container{max-width:450px;margin:auto;padding:15px}
+.card,.service{background:linear-gradient(145deg,#103b28,#071e13);border:1px solid #20b66a;border-radius:16px;padding:19px;margin-bottom:17px;box-shadow:0 8px 25px #0005}
 h2{color:#26e887;margin-top:0}
-input{width:100%;padding:14px;margin:8px 0;background:#061810;color:white;border:1px solid #23794b;border-radius:9px}
-button{width:100%;padding:14px;margin-top:9px;border:0;border-radius:9px;background:#20d878;color:#032b19;font-weight:bold;cursor:pointer}
-.secondary{background:#153e2c;color:#c1ffda;border:1px solid #258b52}
+input{width:100%;padding:14px;margin:9px 0;border:1px solid #23794b;background:#061810;color:white;border-radius:9px;font-size:15px}
+button{width:100%;padding:14px;margin-top:9px;border:0;border-radius:9px;background:#20d878;color:#032b19;font-weight:bold;font-size:14px;cursor:pointer}
+button.secondary{background:#153e2c;color:#c1ffda;border:1px solid #258b52}
 .hidden{display:none!important}
-.price{font-size:28px;font-weight:bold}
+.price{font-size:29px;font-weight:bold}
+.green{color:#26e887}
 .small{font-size:12px;color:#a1c1ae;line-height:1.7}
-.icon{font-size:38px}
-.notice{background:#061a11;border:1px dashed #20d878;border-radius:10px;padding:14px;line-height:2}
-.request{background:#0b281b;border:1px solid #225c3c;border-radius:10px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
-footer{text-align:center;color:#719b83;padding:20px;font-size:11px}
+.service .icon{font-size:38px}
+.notice{background:#061a11;border:1px dashed #20d878;border-radius:11px;padding:15px;line-height:2}
+.request{background:#0b281b;border:1px solid #225c3c;border-radius:11px;padding:13px;margin:10px 0;overflow-wrap:anywhere}
+.status{color:#ffd16b;font-weight:bold}
+.actions{display:flex;gap:9px}
+.actions button{width:50%}
+.contact-link{display:block;text-align:center;text-decoration:none;background:#20d878;color:#032b19;padding:14px;border-radius:9px;font-weight:bold;margin-top:12px}
+footer{text-align:center;color:#719b83;font-size:11px;padding:25px}
 </style>
 </head>
+
 <body>
 
 <header>
 <div class="logo">☏</div>
 <h1>WHATSAPP CYBER</h1>
-<p class="small">PREMIUM CUSTOMER PORTAL</p>
+<p>PREMIUM CUSTOMER PORTAL</p>
 </header>
 
 <div class="container">
 
+<!-- CREATE ACCOUNT -->
 <section id="register" class="card">
-<h2>CREATE ACCOUNT</h2>
+<h2>✦ CREATE ACCOUNT</h2>
+<p class="small">Register your customer account.</p>
 <input id="regName" placeholder="Full Name">
 <input id="regPhone" type="tel" placeholder="Mobile Number 03XXXXXXXXX">
 <input id="regPass" type="password" placeholder="Create Password">
@@ -46,89 +56,125 @@ footer{text-align:center;color:#719b83;padding:20px;font-size:11px}
 <button class="secondary" onclick="showPage('login')">LOGIN</button>
 </section>
 
+<!-- LOGIN -->
 <section id="login" class="card hidden">
-<h2>CUSTOMER LOGIN</h2>
-<input id="logPhone" placeholder="Mobile Number">
+<h2>✦ CUSTOMER LOGIN</h2>
+<input id="logPhone" type="tel" placeholder="Mobile Number">
 <input id="logPass" type="password" placeholder="Password">
-<button onclick="login()">LOGIN</button>
+<button onclick="login()">LOGIN TO ACCOUNT</button>
 <button class="secondary" onclick="showPage('register')">CREATE ACCOUNT</button>
 </section>
 
+<!-- DASHBOARD -->
 <section id="dashboard" class="hidden">
 
 <div class="card">
 <h2>WELCOME BACK 💚</h2>
-<p id="welcomeName"></p>
+<p id="welcomeName" class="green"></p>
+<p class="small">Choose a service below.</p>
+<div class="actions">
+<button class="secondary" onclick="openPayment()">ADD PAYMENT</button>
 <button class="secondary" onclick="logout()">LOGOUT</button>
 </div>
+</div>
 
+<!-- BAN SERVICE -->
 <div class="service">
 <div class="icon">🚫</div>
 <h2>BAN WHATSAPP</h2>
 <div class="price">Rs. 1,500</div>
-<p class="small">Official reporting and support-request assistance only.</p>
-<button onclick="openOrder('BAN WHATSAPP',1500)">BAN REQUEST</button>
+<p class="small">Official reporting and support-request assistance only. This service cannot directly ban an account.</p>
+<button onclick="openOrder('BAN',1500)">BAN REQUEST</button>
 </div>
 
+<!-- UNBAN SERVICE -->
 <div class="service">
 <div class="icon">🛡️</div>
 <h2>UNBAN WHATSAPP</h2>
 <div class="price">Rs. 2,500</div>
-<p class="small">Official WhatsApp account recovery appeal assistance.</p>
-<button onclick="openOrder('UNBAN WHATSAPP',2500)">UNBAN REQUEST</button>
+<p class="small">Assistance preparing an official WhatsApp account recovery appeal.</p>
+<button onclick="openOrder('UNBAN',2500)">UNBAN REQUEST</button>
 </div>
 
+<!-- PVR SERVICE -->
 <div class="service">
-<div class="icon">📞</div>
-<h2>WHATSAPP CDR</h2>
-<div class="price">Rs. 3,500</div>
-<p class="small">Assistance with records you are legally authorized to access. No unauthorized private call-record access.</p>
-<button onclick="openOrder('WHATSAPP CDR',3500)">CDR REQUEST</button>
+<div class="icon">📄</div>
+<h2>WHATSAPP PVR</h2>
+<div class="price">Contact Admin</div>
+<p class="small">Contact Admin for PVR service details and price.</p>
+<button onclick="openOrder('PVR',0)">PVR REQUEST</button>
 </div>
 
-<div class="card">
-<h2>ADD PAYMENT</h2>
-<div class="notice">
-<strong>JAZZCASH</strong><br>
-Account Number: 03216720399<br>
-Account Name: Benazir Khatoon
-<button class="secondary" onclick="copyPayment()">COPY NUMBER</button>
-</div>
-<p class="small">Payment کرنے کے بعد متعلقہ سروس کی درخواست میں Transaction ID درج کریں۔</p>
-</div>
-
+<!-- ORDER FORM -->
 <div id="order" class="card hidden">
 <h2 id="orderTitle">SERVICE REQUEST</h2>
-<div class="price" id="orderPrice"></div>
-<input id="waNumber" placeholder="WhatsApp Number 03XXXXXXXXX">
-<input id="trx" placeholder="Payment Transaction ID">
-<label class="small">Payment Screenshot (Optional)</label>
-<input id="photo" type="file" accept="image/*">
+<div id="orderPrice" class="price green"></div>
+<p class="small">Enter your WhatsApp number.</p>
+<input id="waNumber" type="tel" placeholder="WhatsApp Number 03XXXXXXXXX">
 <button onclick="submitOrder()">SUBMIT REQUEST</button>
 <button class="secondary" onclick="closeOrder()">CANCEL</button>
 </div>
 
+<!-- PAYMENT FORM -->
+<div id="payment" class="card hidden">
+<h2>💳 ADD PAYMENT</h2>
+<p class="small">Enter your payment details below.</p>
+
+<label class="small">Payment Amount (Rs.)</label>
+<input id="paymentAmount" type="number" min="1" placeholder="Enter Amount">
+
+<label class="small">Payment Method</label>
+<input id="paymentMethod" placeholder="Enter Payment Method">
+
+<label class="small">Transaction ID</label>
+<input id="paymentTrx" placeholder="Enter Transaction ID">
+
+<label class="small">Payment Screenshot (Optional)</label>
+<input id="paymentPhoto" type="file" accept="image/*">
+
+<button onclick="submitPayment()">SUBMIT PAYMENT</button>
+<button class="secondary" onclick="closePayment()">CANCEL</button>
+</div>
+
+<!-- REQUEST HISTORY -->
 <div class="card">
-<h2>MY REQUESTS</h2>
+<h2>📋 MY REQUESTS</h2>
 <div id="history" class="small">No requests yet.</div>
+</div>
+
+<!-- PAYMENT HISTORY -->
+<div class="card">
+<h2>💰 MY PAYMENTS</h2>
+<div id="paymentHistory" class="small">No payments submitted yet.</div>
+</div>
+
+<!-- CONTACT -->
+<div class="card">
+<h2>📞 CONTACT US</h2>
+<p class="small">WhatsApp Admin: <strong class="green">03216720399</strong></p>
+<a class="contact-link" href="https://wa.me/923216720399" target="_blank" rel="noopener">CONTACT ADMIN ON WHATSAPP</a>
 </div>
 
 </section>
 </div>
 
-<footer>WHATSAPP CYBER • CUSTOMER PORTAL</footer>
+<footer>WHATSAPP CYBER • CUSTOMER REQUEST PORTAL</footer>
 
 <script>
 const USERS_KEY="wa_cyber_users";
 const REQUESTS_KEY="wa_cyber_requests";
+const PAYMENTS_KEY="wa_cyber_payments";
 
 let currentUser=null;
 let selectedService="";
 let selectedPrice=0;
 
 function getData(key){
- try{return JSON.parse(localStorage.getItem(key)||"[]")}
- catch(e){return []}
+ try{
+  return JSON.parse(localStorage.getItem(key)||"[]");
+ }catch(e){
+  return [];
+ }
 }
 
 function saveData(key,data){
@@ -148,7 +194,7 @@ function register(){
  const password=document.getElementById("regPass").value;
 
  if(!name||!/^03\d{9}$/.test(phone)||password.length<6){
-  alert("Enter valid details. Password must be at least 6 characters.");
+  alert("Enter your name, valid Pakistani mobile number and password of at least 6 characters.");
   return;
  }
 
@@ -162,7 +208,7 @@ function register(){
  users.push({name,phone,password});
  saveData(USERS_KEY,users);
 
- alert("Account created successfully.");
+ alert("Account created successfully. Please login.");
  document.getElementById("logPhone").value=phone;
  showPage("login");
 }
@@ -182,38 +228,35 @@ function login(){
 
  currentUser=user;
  document.getElementById("welcomeName").textContent=user.name;
+
  showPage("dashboard");
  renderHistory();
+ renderPayments();
 }
 
 function logout(){
  currentUser=null;
+ closeOrder();
+ closePayment();
  document.getElementById("logPass").value="";
  showPage("login");
 }
 
-function openOrder(service,price){
- selectedService=service;
+function openOrder(type,price){
+ selectedService=type;
  selectedPrice=price;
 
- document.getElementById("orderTitle").textContent=service;
- document.getElementById("orderPrice").textContent="Rs. "+price;
+ document.getElementById("orderTitle").textContent=type+" WHATSAPP REQUEST";
+ document.getElementById("orderPrice").textContent=
+  price>0?"Rs. "+price:"Contact Admin for price";
+
+ closePayment();
  document.getElementById("order").classList.remove("hidden");
  document.getElementById("order").scrollIntoView({behavior:"smooth"});
 }
 
 function closeOrder(){
  document.getElementById("order").classList.add("hidden");
-}
-
-function copyPayment(){
- if(navigator.clipboard?.writeText){
-  navigator.clipboard.writeText("03216720399")
-  .then(()=>alert("JazzCash number copied."))
-  .catch(()=>alert("JazzCash: 03216720399"));
- }else{
-  alert("JazzCash: 03216720399");
- }
 }
 
 function submitOrder(){
@@ -224,25 +267,11 @@ function submitOrder(){
  }
 
  const number=document.getElementById("waNumber").value.trim();
- const transaction=document.getElementById("trx").value.trim();
- const file=document.getElementById("photo").files[0];
 
  if(!/^03\d{9}$/.test(number)){
-  alert("Enter a valid Pakistani mobile number.");
+  alert("Enter a valid Pakistani WhatsApp number.");
   return;
  }
-
- if(!transaction){
-  alert("Enter payment transaction ID.");
-  return;
- }
-
- if(file&&file.size>2*1024*1024){
-  alert("Screenshot must be smaller than 2 MB.");
-  return;
- }
-
- const requests=getData(REQUESTS_KEY);
 
  const request={
   id:"WA"+Date.now(),
@@ -251,28 +280,92 @@ function submitOrder(){
   whatsappNumber:number,
   service:selectedService,
   price:selectedPrice,
-  transactionID:transaction,
-  screenshotName:file?file.name:"",
   status:"Pending",
   date:new Date().toLocaleString()
  };
 
+ const requests=getData(REQUESTS_KEY);
  requests.push(request);
  saveData(REQUESTS_KEY,requests);
 
  document.getElementById("waNumber").value="";
- document.getElementById("trx").value="";
- document.getElementById("photo").value="";
-
  closeOrder();
 
  alert("REQUEST SUBMITTED!\nRequest ID: "+request.id);
  renderHistory();
 }
 
+function openPayment(){
+ closeOrder();
+ document.getElementById("payment").classList.remove("hidden");
+ document.getElementById("payment").scrollIntoView({behavior:"smooth"});
+}
+
+function closePayment(){
+ document.getElementById("payment").classList.add("hidden");
+}
+
+function submitPayment(){
+ if(!currentUser){
+  alert("Please login first.");
+  showPage("login");
+  return;
+ }
+
+ const amount=Number(document.getElementById("paymentAmount").value);
+ const method=document.getElementById("paymentMethod").value.trim();
+ const transaction=document.getElementById("paymentTrx").value.trim();
+ const file=document.getElementById("paymentPhoto").files[0];
+
+ if(!amount||amount<=0){
+  alert("Enter a valid payment amount.");
+  return;
+ }
+
+ if(!method||!transaction){
+  alert("Enter payment method and transaction ID.");
+  return;
+ }
+
+ if(file&&file.size>2*1024*1024){
+  alert("Screenshot must be smaller than 2 MB.");
+  return;
+ }
+
+ const payment={
+  id:"PAY"+Date.now(),
+  customerName:currentUser.name,
+  customerPhone:currentUser.phone,
+  amount:amount,
+  method:method,
+  transactionID:transaction,
+  screenshotName:file?file.name:"",
+  status:"Pending",
+  date:new Date().toLocaleString()
+ };
+
+ const payments=getData(PAYMENTS_KEY);
+ payments.push(payment);
+ saveData(PAYMENTS_KEY,payments);
+
+ document.getElementById("paymentAmount").value="";
+ document.getElementById("paymentMethod").value="";
+ document.getElementById("paymentTrx").value="";
+ document.getElementById("paymentPhoto").value="";
+
+ closePayment();
+
+ alert("PAYMENT SUBMITTED SUCCESSFULLY!\nPayment ID: "+payment.id);
+ renderPayments();
+}
+
 function escapeHTML(value){
  return String(value).replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
  }[c]));
 }
 
@@ -280,8 +373,8 @@ function renderHistory(){
  if(!currentUser)return;
 
  const requests=getData(REQUESTS_KEY)
- .filter(r=>r.customerPhone===currentUser.phone)
- .reverse();
+  .filter(r=>r.customerPhone===currentUser.phone)
+  .reverse();
 
  const box=document.getElementById("history");
 
@@ -292,13 +385,39 @@ function renderHistory(){
 
  box.innerHTML=requests.map(r=>`
   <div class="request">
-   <strong>${escapeHTML(r.service)}</strong>
+   <strong>${escapeHTML(r.service)} REQUEST</strong>
    <p>Request ID: ${escapeHTML(r.id)}</p>
-   <p>Number: ${escapeHTML(r.whatsappNumber)}</p>
-   <p>Price: Rs. ${r.price}</p>
-   <p>Transaction: ${escapeHTML(r.transactionID)}</p>
-   <p>Status: ${escapeHTML(r.status)}</p>
-   <p>${escapeHTML(r.date)}</p>
+   <p>WhatsApp Number: ${escapeHTML(r.whatsappNumber)}</p>
+   <p>Price: ${r.price? "Rs. "+r.price:"Contact Admin"}</p>
+   <p>Status: <span class="status">${escapeHTML(r.status)}</span></p>
+   <p class="small">${escapeHTML(r.date)}</p>
+  </div>
+ `).join("");
+}
+
+function renderPayments(){
+ if(!currentUser)return;
+
+ const payments=getData(PAYMENTS_KEY)
+  .filter(p=>p.customerPhone===currentUser.phone)
+  .reverse();
+
+ const box=document.getElementById("paymentHistory");
+
+ if(!payments.length){
+  box.textContent="No payments submitted yet.";
+  return;
+ }
+
+ box.innerHTML=payments.map(p=>`
+  <div class="request">
+   <strong>PAYMENT</strong>
+   <p>Payment ID: ${escapeHTML(p.id)}</p>
+   <p>Amount: Rs. ${p.amount}</p>
+   <p>Method: ${escapeHTML(p.method)}</p>
+   <p>Transaction ID: ${escapeHTML(p.transactionID)}</p>
+   <p>Status: <span class="status">${escapeHTML(p.status)}</span></p>
+   <p class="small">${escapeHTML(p.date)}</p>
   </div>
  `).join("");
 }
