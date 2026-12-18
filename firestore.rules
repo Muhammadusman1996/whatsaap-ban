@@ -1,1 +1,30 @@
+rules_version = '2';
 
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /customers/{userId} {
+      allow create: if request.auth != null
+                    && request.auth.uid == userId;
+
+      allow read, update: if request.auth != null
+                          && request.auth.uid == userId;
+
+      allow delete: if false;
+    }
+
+    match /requests/{requestId} {
+      allow create: if request.auth != null
+                    && request.resource.data.customerId == request.auth.uid
+                    && request.resource.data.service in ['BAN', 'UNBAN']
+                    && request.resource.data.price is number
+                    && request.resource.data.whatsappNumber is string
+                    && request.resource.data.transactionID is string;
+
+      allow read: if request.auth != null
+                  && resource.data.customerId == request.auth.uid;
+
+      allow update, delete: if false;
+    }
+  }
+}
