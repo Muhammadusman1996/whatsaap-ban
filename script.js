@@ -1,3 +1,24 @@
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyALx2eTlt4Q1Bf_HNDKXo1kCOd5EB8GQPI",
+  authDomain: "whatsaap-ban.firebaseapp.com",
+  projectId: "whatsaap-ban",
+  storageBucket: "whatsaap-ban.firebasestorage.app",
+  messagingSenderId: "670257540903",
+  appId: "1:670257540903:web:6bcd1cd71e7e4b34a78302",
+  measurementId: "G-D4ZEEDJFWW"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
 import { auth, db, storage } from "./firebase-config.js";
 
 import {
