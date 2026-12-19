@@ -43,3 +43,10 @@ NOTES
 CDR SAFETY
 - CDR is limited to guidance for a customer's own records or records they are legally authorized to access. The portal does not access telecom systems or retrieve another person's private records.
 - Service prices are stored in Firestore at settings/servicePrices and can be changed in /admin > Service Prices.
+
+
+CHROME INSTALL OPTION
+- The customer portal now includes an INSTALL APP button for supported Android Chrome browsers.
+- Host the site over HTTPS (Render provides HTTPS) and open it in Google Chrome.
+- If Chrome does not show the install prompt automatically, use Chrome menu (three dots) > Install app / Add to Home screen.
+- This is a PWA installation, not an APK download. This source ZIP does not contain a compiled .apk file. A separate Android build is required to distribute a real APK.
