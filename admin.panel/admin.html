@@ -50,6 +50,17 @@ button:disabled{opacity:.5}
     </div>
 
     <div class="card">
+      <h3>Service Prices (PKR)</h3>
+      <p class="small">Set the wallet charge for each service. Changes apply to new requests.</p>
+      <label>BAN price</label><input id="priceBAN" type="number" min="0" step="1">
+      <label>UNBAN price</label><input id="priceUNBAN" type="number" min="0" step="1">
+      <label>CDR assistance price</label><input id="priceCDR" type="number" min="0" step="1">
+      <button id="savePricesBtn">Save Service Prices</button>
+      <p id="priceMessage" class="small"></p>
+    </div>
+    </div>
+
+    <div class="card">
       <h3>Customers</h3>
       <div id="customers">Loading...</div>
     </div>
@@ -110,6 +121,7 @@ async function checkSession() {
       showPanel();
       await loadCounts();
       await loadCustomers();
+      await loadServicePrices();
     } else {
       showLogin();
     }
@@ -142,6 +154,7 @@ $('loginBtn').onclick = async () => {
 
     await loadCounts();
     await loadCustomers();
+    await loadServicePrices();
 
     showMessage('Login successful.');
   } catch (error) {
@@ -163,6 +176,31 @@ $('logoutBtn').onclick = async () => {
 
   showLogin();
   showMessage('Logged out.');
+};
+
+async function loadServicePrices() {
+  try {
+    const prices = await api('/api/admin/service-prices');
+    ['BAN','UNBAN','CDR'].forEach(key => { $('price'+key).value = prices[key]; });
+  } catch (error) { $('priceMessage').textContent = error.message; }
+}
+
+$('savePricesBtn').onclick = async () => {
+  const prices = {};
+  for (const key of ['BAN','UNBAN','CDR']) {
+    const value = Number($('price'+key).value);
+    if (!Number.isSafeInteger(value) || value < 0) {
+      $('priceMessage').textContent = 'Enter valid whole-number prices.';
+      return;
+    }
+    prices[key] = value;
+  }
+  $('savePricesBtn').disabled = true;
+  try {
+    await api('/api/admin/service-prices', { method:'PUT', body:JSON.stringify(prices) });
+    $('priceMessage').textContent = 'Prices saved successfully.';
+  } catch (error) { $('priceMessage').textContent = error.message; }
+  finally { $('savePricesBtn').disabled = false; }
 };
 
 async function loadCounts() {
@@ -309,10 +347,13 @@ async function loadRequests() {
 
       const details = document.createElement('p');
       details.textContent =
-        'Service: ' + (request.service || '') +
-        ' | Phone: ' + (request.whatsappNumber || '') +
-        ' | Price: Rs. ' + (request.price || 0) +
-        ' | Transaction: ' + (request.transactionID || '') +
+        'Type: ' + (request.type === 'topup' ? 'BALANCE TOP-UP' : 'SERVICE REQUEST') +
+        ' | Service: ' + (request.service || '-') +
+        ' | Customer: ' + (request.customerName || '') + ' (' + (request.customerPhone || '') + ')' +
+        ' | WhatsApp: ' + (request.whatsappNumber || request.phone || '-') +
+        ' | Amount: Rs. ' + (request.amount || request.price || 0) +
+        ' | Method: ' + (request.method || '-') +
+        ' | Transaction: ' + (request.transactionID || '-') +
         ' | Status: ' + (request.status || 'Pending') +
         ' | Customer UID: ' + (request.customerId || '');
 
