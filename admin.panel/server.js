@@ -25,29 +25,21 @@ if (!admin.apps.length) {
     credential: admin.credential.cert(serviceAccount)
   });
 }
-app.use(async (req, res, next) => {
-  if (req.path === '/login' || req.path === '/register') {
-    return next();
-  }
+const db = admin.firestore();
 
+// Verify Firebase customer ID tokens for customer APIs.
+async function requireCustomer(req, res, next) {
   try {
-    const userId = req.user?.uid;
-    if (!userId) {
-      return res.status(401).json({ error: 'صارف لاگ ان نہیں ہے' });
-    }
-
-    const userDoc = await db.collection('users').doc(userId).get();
-
-    const requiredAmount = 1500;
-    if (!userDoc.exists || userDoc.data().balance < requiredAmount) {
-      return res.status(403).json({ error: 'بیلنس ناکافی ہے، براہ کرم بیلنس ایڈ کریں' });
-    }
-
+    const header = req.headers.authorization || '';
+    const match = header.match(/^Bearer (.+)$/);
+    if (!match) return res.status(401).json({ error: 'Please login first.' });
+    const decoded = await admin.auth().verifyIdToken(match[1]);
+    req.customerUid = decoded.uid;
     next();
   } catch (error) {
-return res.status(500).json({ error: 'سرور کی خرابی' });
-
-const db = admin.firestore();
+    return res.status(401).json({ error: 'Your session expired. Please login again.' });
+  }
+}
 
 // Render environment variables
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
@@ -166,92 +158,112 @@ app.post('/api/logout', (req, res) => {
   });
 });
 
-// Customer submit ban/service request AFTER checking balance
-app.post('/api/requests', async (req, res) => {
+// Service pricing is stored server-side so customers cannot choose their own charge.
+const DEFAULT_SERVICE_PRICES = { BAN: 1500, UNBAN: 2500, CDR: 3000 };
+async function getServicePrices() {
+  const snap = await db.collection('settings').doc('servicePrices').get();
+  const saved = snap.exists ? snap.data() : {};
+  return Object.fromEntries(Object.keys(DEFAULT_SERVICE_PRICES).map(key => {
+    const value = Number(saved[key]);
+    return [key, Number.isFinite(value) && value >= 0 ? value : DEFAULT_SERVICE_PRICES[key]];
+  }));
+}
+app.get('/api/service-prices', async (req, res) => {
+  try { res.json(await getServicePrices()); }
+  catch (e) { res.status(500).json({ error: 'Could not load service prices.' }); }
+});
+app.get('/api/admin/service-prices', requireAdmin, async (req, res) => {
+  try { res.json(await getServicePrices()); }
+  catch (e) { res.status(500).json({ error: 'Could not load service prices.' }); }
+});
+app.put('/api/admin/service-prices', requireAdmin, async (req, res) => {
   try {
-    const customerId = String(req.body.customerId || '').trim();
-    const phone = String(req.body.phone || '').trim();
-    const reason = String(req.body.reason || 'Ban request').trim().slice(0, 300);
+    const prices = {};
+    for (const key of Object.keys(DEFAULT_SERVICE_PRICES)) {
+      const value = Number(req.body[key]);
+      if (!Number.isSafeInteger(value) || value < 0 || value > 10000000)
+        return res.status(400).json({ error: 'Enter valid whole-number prices for all services.' });
+      prices[key] = value;
+    }
+    await db.collection('settings').doc('servicePrices').set({ ...prices, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    res.json({ success: true, prices });
+  } catch (e) { res.status(500).json({ error: 'Could not save service prices.' }); }
+});
+
+// Customer wallet and service endpoints. All balance changes happen on the server.
+app.get('/api/me', requireCustomer, async (req, res) => {
+  try {
+    const snap = await db.collection('customers').doc(req.customerUid).get();
+    if (!snap.exists) return res.status(404).json({ error: 'Customer profile not found.' });
+    const c = snap.data();
+    if (c.blocked || c.deleted) return res.status(403).json({ error: 'Your account is blocked.' });
+    res.json({ name: c.name || '', balance: Number(c.balance || 0) });
+  } catch (e) { res.status(500).json({ error: 'Could not load wallet.' }); }
+});
+
+app.get('/api/my-requests', requireCustomer, async (req, res) => {
+  try {
+    const snap = await db.collection('requests').where('customerId', '==', req.customerUid).get();
+    res.json(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)));
+  } catch (e) { res.status(500).json({ error: 'Could not load requests.' }); }
+});
+
+app.get('/api/my-payments', requireCustomer, async (req, res) => {
+  try {
+    const snap = await db.collection('customers').doc(req.customerUid).collection('payments').get();
+    const topups = await db.collection('requests').where('customerId', '==', req.customerUid).where('type', '==', 'topup').get();
+    const rows = [...snap.docs.map(d => ({ id:d.id, ...d.data() })), ...topups.docs.map(d => ({ id:d.id, ...d.data() }))];
+    rows.sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+    res.json(rows);
+  } catch (e) { res.status(500).json({ error: 'Could not load payment history.' }); }
+});
+
+app.post('/api/payment-requests', requireCustomer, async (req, res) => {
+  try {
     const amount = Number(req.body.amount);
+    const method = String(req.body.method || '').trim().slice(0,80);
+    const transactionID = String(req.body.transactionID || '').trim().slice(0,120);
+    if (!Number.isFinite(amount) || amount < 1 || amount > 10000000 || !method || !transactionID)
+      return res.status(400).json({ error: 'Enter a valid amount, payment method and transaction ID.' });
+    const customerRef = db.collection('customers').doc(req.customerUid);
+    const customer = await customerRef.get();
+    if (!customer.exists || customer.data().blocked || customer.data().deleted)
+      return res.status(403).json({ error: 'Customer account is unavailable.' });
+    const ref = await db.collection('requests').add({
+      type: 'topup', customerId: req.customerUid, customerName: customer.data().name || '',
+      customerPhone: customer.data().phone || '', amount, method, transactionID,
+      status: 'Pending', createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    res.status(201).json({ success: true, id: ref.id });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Could not submit payment request.' }); }
+});
 
-    if (!customerId) {
-      return res.status(400).json({ error: 'Customer ID is required.' });
-    }
-
-    if (!Number.isFinite(amount) || amount <= 0) {
-      return res.status(400).json({ error: 'Enter a valid request amount.' });
-    }
-
-    const customerRef = db.collection('customers').doc(customerId);
+app.post('/api/requests', requireCustomer, async (req, res) => {
+  try {
+    const service = String(req.body.service || '').toUpperCase();
+    const phone = String(req.body.phone || '').trim();
+    const amount = Number(req.body.amount);
+    const prices = await getServicePrices();
+    if (!Object.prototype.hasOwnProperty.call(prices, service) || amount !== prices[service] || !/^03\d{9}$/.test(phone))
+      return res.status(400).json({ error: 'Invalid service, price or WhatsApp number.' });
+    const customerRef = db.collection('customers').doc(req.customerUid);
     const requestRef = db.collection('requests').doc();
-    const paymentRef = customerRef.collection('payments').doc();
-
-    const result = await db.runTransaction(async transaction => {
-      const customerDoc = await transaction.get(customerRef);
-
-      if (!customerDoc.exists) {
-        const err = new Error('Customer not found.');
-        err.statusCode = 404;
-        throw err;
-      }
-
-      const customer = customerDoc.data();
-
-      if (customer.blocked === true || customer.deleted === true) {
-        const err = new Error('Customer account is blocked or disabled.');
-        err.statusCode = 403;
-        throw err;
-      }
-
-      const currentBalance = Number(customer.balance || 0);
-
-      if (!Number.isFinite(currentBalance) || currentBalance < amount) {
-        const err = new Error('Insufficient balance.');
-        err.statusCode = 400;
-        throw err;
-      }
-
-      const newBalance = currentBalance - amount;
-
-      transaction.update(customerRef, {
-        balance: newBalance,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-
-      transaction.set(requestRef, {
-        customerId,
-        phone: phone || customer.phone || '',
-        reason,
-        amount,
-        status: 'Pending',
-        createdAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-
-      transaction.set(paymentRef, {
-        amount: -amount,
-        note: `Request charge: ${reason}`,
-        type: 'debit',
-        requestId: requestRef.id,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        source: 'request'
-      });
-
-      return { requestId: requestRef.id, balance: newBalance };
+    const ledgerRef = customerRef.collection('payments').doc();
+    const result = await db.runTransaction(async tx => {
+      const snap = await tx.get(customerRef);
+      if (!snap.exists) throw Object.assign(new Error('Customer profile not found.'), { statusCode:404 });
+      const c = snap.data();
+      if (c.blocked || c.deleted) throw Object.assign(new Error('Your account is blocked.'), { statusCode:403 });
+      const balance = Number(c.balance || 0);
+      if (!Number.isFinite(balance) || balance < amount) throw Object.assign(new Error('Insufficient balance. Please add funds first.'), { statusCode:400 });
+      const newBalance = balance - amount;
+      tx.update(customerRef, { balance:newBalance, updatedAt:admin.firestore.FieldValue.serverTimestamp() });
+      tx.set(requestRef, { type:'service', customerId:req.customerUid, customerName:c.name||'', customerPhone:c.phone||'', service, reason:service+' WHATSAPP REQUEST', phone, whatsappNumber:phone, amount, price:amount, status:'Pending', createdAt:admin.firestore.FieldValue.serverTimestamp() });
+      tx.set(ledgerRef, { amount:-amount, note:'Service charge: '+service, type:'debit', requestId:requestRef.id, createdAt:admin.firestore.FieldValue.serverTimestamp(), source:'service' });
+      return { balance:newBalance };
     });
-
-    return res.status(201).json({
-      success: true,
-      message: 'Request submitted and balance deducted.',
-      requestId: result.requestId,
-      balance: result.balance
-    });
-  } catch (error) {
-    console.error('Create request error:', error);
-    const status = error.statusCode || 500;
-    return res.status(status).json({
-      error: error.message || 'Could not submit request.'
-    });
-  }
+    res.status(201).json({ success:true, id:requestRef.id, charged:amount, balance:result.balance });
+  } catch (e) { res.status(e.statusCode||500).json({ error:e.message||'Could not submit request.' }); }
 });
 
 // Dashboard counts
@@ -450,26 +462,25 @@ app.post(
           throw new Error('This request has already been reviewed.');
         }
 
-        if (status === 'Rejected' && request.customerId && Number(request.amount) > 0) {
+        if (request.customerId && request.type === 'topup' && status === 'Approved') {
           const customerRef = db.collection('customers').doc(request.customerId);
           const customerDoc = await transaction.get(customerRef);
+          if (!customerDoc.exists) throw new Error('Customer not found.');
+          const credit = Number(request.amount);
+          if (!Number.isFinite(credit) || credit <= 0) throw new Error('Invalid top-up amount.');
+          transaction.update(customerRef, { balance: admin.firestore.FieldValue.increment(credit), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+          const ledgerRef = customerRef.collection('payments').doc();
+          transaction.set(ledgerRef, { amount:credit, note:'Approved top-up '+requestRef.id, type:'credit', requestId:requestRef.id, createdAt:admin.firestore.FieldValue.serverTimestamp(), source:'admin' });
+        }
 
+        if (status === 'Rejected' && request.customerId && request.type === 'service' && Number(request.amount) > 0) {
+          const customerRef = db.collection('customers').doc(request.customerId);
+          const customerDoc = await transaction.get(customerRef);
           if (customerDoc.exists) {
             const refundAmount = Number(request.amount);
-            transaction.update(customerRef, {
-              balance: admin.firestore.FieldValue.increment(refundAmount),
-              updatedAt: admin.firestore.FieldValue.serverTimestamp()
-            });
-
+            transaction.update(customerRef, { balance: admin.firestore.FieldValue.increment(refundAmount), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
             const refundRef = customerRef.collection('payments').doc();
-            transaction.set(refundRef, {
-              amount: refundAmount,
-              note: `Refund for rejected request ${requestRef.id}`,
-              type: 'refund',
-              requestId: requestRef.id,
-              createdAt: admin.firestore.FieldValue.serverTimestamp(),
-              source: 'admin'
-            });
+            transaction.set(refundRef, { amount:refundAmount, note:`Refund for rejected request ${requestRef.id}`, type:'refund', requestId:requestRef.id, createdAt:admin.firestore.FieldValue.serverTimestamp(), source:'admin' });
           }
         }
 
@@ -502,7 +513,7 @@ app.get('/admin', (req, res) => {
 });
 
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  res.sendFile(path.join(__dirname, '..', 'index.html'));
 });
 
 // Start server
