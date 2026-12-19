@@ -1,283 +1,33 @@
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyALx2eTlt4Q1Bf_HNDKXo1kCOd5EB8GQPI",
-  authDomain: "whatsaap-ban.firebaseapp.com",
-  projectId: "whatsaap-ban",
-  storageBucket: "whatsaap-ban.firebasestorage.app",
-  messagingSenderId: "670257540903",
-  appId: "1:670257540903:web:6bcd1cd71e7e4b34a78302",
-  measurementId: "G-D4ZEEDJFWW"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
-import { auth, db, storage } from "./firebase-config.js";
-
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-
-import {
-  doc,
-  setDoc,
-  getDoc,
-  collection,
-  addDoc,
-  query,
-  where,
-  getDocs,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
-
-import {
-  ref,
-  uploadBytes,
-  getDownloadURL
-} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-storage.js";
-
+import { auth, db } from './firebase-config.js';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
+import { doc, setDoc, getDoc, collection, query, where, getDocs } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 const $ = id => document.getElementById(id);
-
-let currentUser = null;
-let selectedService = "";
-let selectedPrice = 0;
-
-function showPage(page) {
-  ["register", "login", "dashboard"].forEach(id => {
-    $(id)?.classList.add("hidden");
-  });
-  $(page)?.classList.remove("hidden");
+let currentUser = null, selectedService = '', selectedPrice = 0, servicePrices = {BAN:1500,UNBAN:2500,CDR:3000};
+function showPage(page){ ['register','login','dashboard'].forEach(id=>$(id)?.classList.add('hidden')); $(page)?.classList.remove('hidden'); }
+async function api(path, options={}){
+ if(!currentUser) throw new Error('Please login first.');
+ const token=await currentUser.getIdToken();
+ const res=await fetch(path,{...options,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,...(options.headers||{})}});
+ const data=await res.json().catch(()=>({})); if(!res.ok) throw new Error(data.error||'Request failed'); return data;
 }
-
-async function register() {
-  const name = $("regName").value.trim();
-  const phone = $("regPhone").value.trim();
-  const password = $("regPass").value;
-
-  if (!name || !/^03\d{9}$/.test(phone) || password.length < 6) {
-    alert("Enter a valid name, Pakistani mobile number and password.");
-    return;
-  }
-
-  const email = phone + "@whatsappcyber.local";
-
-  try {
-    const result = await createUserWithEmailAndPassword(
-      auth, email, password
-    );
-
-    await setDoc(doc(db, "customers", result.user.uid), {
-      name,
-      phone,
-      email,
-      createdAt: serverTimestamp()
-    });
-
-    alert("Account created successfully.");
-    showPage("dashboard");
-  } catch (error) {
-    alert(error.message);
-  }
+async function register(){
+ const name=$('regName').value.trim(), phone=$('regPhone').value.trim(), password=$('regPass').value;
+ if(!name||!/^03\d{9}$/.test(phone)||password.length<6){alert('درست نام، پاکستانی موبائل نمبر اور کم از کم 6 حروف کا پاس ورڈ درج کریں۔');return;}
+ try{const cred=await createUserWithEmailAndPassword(auth,phone+'@whatsappcyber.local',password);
+ await setDoc(doc(db,'customers',cred.user.uid),{name,phone,email:phone+'@whatsappcyber.local',balance:0,blocked:false,deleted:false,createdAt:new Date()});
+ alert('اکاؤنٹ بن گیا۔ اب آپ لاگ اِن ہیں۔');}catch(e){alert(e.message);}
 }
-
-async function login() {
-  const phone = $("loginPhone").value.trim();
-  const password = $("loginPass").value;
-
-  if (!/^03\d{9}$/.test(phone) || !password) {
-    alert("Enter your mobile number and password.");
-    return;
-  }
-
-  const email = phone + "@whatsappcyber.local";
-
-  try {
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch (error) {
-    alert("Login failed: " + error.message);
-  }
-}
-
-onAuthStateChanged(auth, async user => {
-  currentUser = user;
-
-  if (!user) {
-    showPage("register");
-    return;
-  }
-
-  const profile = await getDoc(doc(db, "customers", user.uid));
-
-  if (!profile.exists()) {
-    alert("Customer profile not found.");
-    await signOut(auth);
-    return;
-  }
-
-  $("welcomeName").textContent = profile.data().name;
-  showPage("dashboard");
-  await loadHistory();
-});
-
-async function logout() {
-  await signOut(auth);
-  showPage("login");
-}
-
-function openOrder(service, price) {
-  selectedService = service;
-  selectedPrice = price;
-
-  $("orderTitle").textContent = service + " REQUEST";
-  $("orderPrice").textContent = "Rs. " + price;
-  $("orderPanel").classList.remove("hidden");
-
-  $("paymentDetails").classList.add("hidden");
-  $("transactionFields").classList.add("hidden");
-
-  $("orderPanel").scrollIntoView({ behavior: "smooth" });
-}
-
-function togglePayment() {
-  $("paymentDetails").classList.remove("hidden");
-  $("transactionFields").classList.remove("hidden");
-}
-
-async function copyPayment() {
-  try {
-    await navigator.clipboard.writeText("03216720399");
-    alert("JazzCash number copied.");
-  } catch {
-    alert("JazzCash Number: 03216720399");
-  }
-}
-
-async function submitRequest() {
-  if (!currentUser) {
-    alert("Please login first.");
-    return;
-  }
-
-  const number = $("waNumber").value.trim();
-  const transaction = $("transactionId").value.trim();
-  const file = $("paymentPhoto").files[0];
-
-  if (!/^03\d{9}$/.test(number)) {
-    alert("Enter a valid Pakistani WhatsApp number.");
-    return;
-  }
-
-  if ($("paymentDetails").classList.contains("hidden")) {
-    alert("Please press ADD PAYMENT first.");
-    return;
-  }
-
-  if (!transaction) {
-    alert("Enter payment transaction ID.");
-    return;
-  }
-
-  try {
-    let screenshotURL = "";
-
-    if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        alert("Screenshot must be smaller than 2 MB.");
-        return;
-      }
-
-      const fileRef = ref(
-        storage,
-        "payment-screenshots/" +
-        currentUser.uid + "/" + Date.now() + "-" + file.name
-      );
-
-      const uploaded = await uploadBytes(fileRef, file);
-      screenshotURL = await getDownloadURL(uploaded.ref);
-    }
-
-    await addDoc(collection(db, "requests"), {
-      customerId: currentUser.uid,
-      service: selectedService,
-      price: selectedPrice,
-      whatsappNumber: number,
-      transactionID: transaction,
-      screenshotURL,
-      status: "Pending",
-      createdAt: serverTimestamp()
-    });
-
-    alert("Request submitted successfully.");
-    $("waNumber").value = "";
-    $("transactionId").value = "";
-    $("paymentPhoto").value = "";
-    $("orderPanel").classList.add("hidden");
-
-    await loadHistory();
-
-  } catch (error) {
-    alert("Request error: " + error.message);
-  }
-}
-
-async function loadHistory() {
-  if (!currentUser) return;
-
-  const q = query(
-    collection(db, "requests"),
-    where("customerId", "==", currentUser.uid)
-  );
-
-  const snapshot = await getDocs(q);
-  const box = $("history");
-
-  if (snapshot.empty) {
-    box.textContent = "No requests submitted yet.";
-    return;
-  }
-
-  box.innerHTML = "";
-
-  snapshot.forEach(item => {
-    const r = item.data();
-
-    const card = document.createElement("div");
-    card.className = "request";
-
-    const title = document.createElement("strong");
-    title.textContent = r.service + " REQUEST";
-
-    const details = document.createElement("p");
-    details.textContent =
-      "Number: " + r.whatsappNumber +
-      " | Price: Rs. " + r.price +
-      " | Transaction: " + r.transactionID;
-
-    const status = document.createElement("p");
-    status.textContent = "Status: " + r.status;
-
-    card.append(title, details, status);
-    box.appendChild(card);
-  });
-}
-
-window.register = register;
-window.login = login;
-window.logout = logout;
-window.openOrder = openOrder;
-window.togglePayment = togglePayment;
-window.copyPayment = copyPayment;
-window.submitRequest = submitRequest;
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js');
-}
+async function login(){const phone=$('logPhone').value.trim(),password=$('logPass').value;if(!/^03\d{9}$/.test(phone)||!password){alert('موبائل نمبر اور پاس ورڈ درج کریں۔');return;}try{await signInWithEmailAndPassword(auth,phone+'@whatsappcyber.local',password);}catch(e){alert('لاگ اِن ناکام: '+e.message);}}
+async function logout(){await signOut(auth);}
+onAuthStateChanged(auth,async user=>{currentUser=user;if(!user){showPage('login');return;}try{const snap=await getDoc(doc(db,'customers',user.uid));if(!snap.exists())throw new Error('Customer profile missing');const c=snap.data();if(c.blocked||c.deleted){alert('آپ کا اکاؤنٹ بند ہے۔ ایڈمن سے رابطہ کریں۔');await signOut(auth);return;} $('welcomeName').textContent=c.name||'Customer';showPage('dashboard');await loadServicePrices();await refreshWallet();await loadHistory();await loadPayments();}catch(e){alert(e.message);await signOut(auth);}});
+async function refreshWallet(){const d=await api('/api/me');$('walletBalance').textContent='Rs. '+Number(d.balance||0).toLocaleString('en-PK');}
+async function loadServicePrices(){try{const r=await fetch('/api/service-prices');if(!r.ok)throw new Error('');servicePrices=await r.json();['BAN','UNBAN','CDR'].forEach(k=>{const el=$('price'+k);if(el)el.textContent='Rs. '+Number(servicePrices[k]||0).toLocaleString('en-PK');});}catch(e){console.warn('Using default service prices.');}}
+function openOrder(service){selectedService=service;selectedPrice=Number(servicePrices[service]);$('orderTitle').textContent=service+' REQUEST';$('orderPrice').textContent='Rs. '+price;$('orderPanel').classList.remove('hidden');$('orderPanel').scrollIntoView({behavior:'smooth'});}
+function closeOrder(){$('orderPanel').classList.add('hidden');}
+async function submitOrder(){const number=$('waNumber').value.trim();if(!/^03\d{9}$/.test(number)){alert('درست پاکستانی واٹس ایپ نمبر درج کریں۔');return;}try{const d=await api('/api/requests',{method:'POST',body:JSON.stringify({service:selectedService,phone:number,amount:selectedPrice})});alert('درخواست جمع ہوگئی۔ Rs. '+d.charged+' بیلنس سے کٹ گئے۔');$('waNumber').value='';closeOrder();await refreshWallet();await loadHistory();}catch(e){if(e.message.toLowerCase().includes('insufficient'))alert('آپ کا بیلنس کم ہے۔ براہ کرم پہلے رقم جمع کروائیں۔');else alert(e.message);}}
+function openPayment(){$('paymentPanel').classList.remove('hidden');$('paymentPanel').scrollIntoView({behavior:'smooth'});}
+function closePayment(){$('paymentPanel').classList.add('hidden');}
+async function submitPayment(){const amount=Number($('paymentAmount').value),method=$('paymentMethod').value.trim(),transaction=$('paymentTrx').value.trim();if(!Number.isFinite(amount)||amount<1||!method||!transaction){alert('رقم، ادائیگی کا طریقہ اور ٹرانزیکشن ID درج کریں۔');return;}try{const d=await api('/api/payment-requests',{method:'POST',body:JSON.stringify({amount,method,transactionID:transaction})});alert('ادائیگی کی درخواست جمع ہوگئی۔ ایڈمن کی منظوری کے بعد بیلنس شامل ہوگا۔ ID: '+d.id);$('paymentAmount').value=$('paymentMethod').value=$('paymentTrx').value='';closePayment();await loadPayments();}catch(e){alert(e.message);}}
+async function loadHistory(){const d=await api('/api/my-requests');const box=$('history');box.replaceChildren();if(!d.length){box.textContent='ابھی کوئی درخواست نہیں۔';return;}d.forEach(r=>{const el=document.createElement('div');el.className='request';el.textContent=`${r.service||r.reason} | نمبر: ${r.phone||''} | چارج: Rs. ${r.amount||0} | اسٹیٹس: ${r.status||'Pending'}`;box.append(el);});}
+async function loadPayments(){const d=await api('/api/my-payments');const box=$('paymentHistory');box.replaceChildren();if(!d.length){box.textContent='ابھی کوئی ادائیگی نہیں۔';return;}d.forEach(r=>{const el=document.createElement('div');el.className='request';el.textContent=`Rs. ${r.amount} | ${r.method||r.note||''} | ٹرانزیکشن: ${r.transactionID||'-'} | ${r.status||r.type||'Pending'}`;box.append(el);});}
+window.register=register;window.login=login;window.logout=logout;window.openOrder=openOrder;window.closeOrder=closeOrder;window.openPayment=openPayment;window.closePayment=closePayment;window.submitOrder=submitOrder;window.submitPayment=submitPayment;
