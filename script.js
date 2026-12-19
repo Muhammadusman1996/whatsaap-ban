@@ -22,7 +22,7 @@ async function logout(){await signOut(auth);}
 onAuthStateChanged(auth,async user=>{currentUser=user;if(!user){showPage('login');return;}try{const snap=await getDoc(doc(db,'customers',user.uid));if(!snap.exists())throw new Error('Customer profile missing');const c=snap.data();if(c.blocked||c.deleted){alert('آپ کا اکاؤنٹ بند ہے۔ ایڈمن سے رابطہ کریں۔');await signOut(auth);return;} $('welcomeName').textContent=c.name||'Customer';showPage('dashboard');await loadServicePrices();await refreshWallet();await loadHistory();await loadPayments();}catch(e){alert(e.message);await signOut(auth);}});
 async function refreshWallet(){const d=await api('/api/me');$('walletBalance').textContent='Rs. '+Number(d.balance||0).toLocaleString('en-PK');}
 async function loadServicePrices(){try{const r=await fetch('/api/service-prices');if(!r.ok)throw new Error('');servicePrices=await r.json();['BAN','UNBAN','CDR'].forEach(k=>{const el=$('price'+k);if(el)el.textContent='Rs. '+Number(servicePrices[k]||0).toLocaleString('en-PK');});}catch(e){console.warn('Using default service prices.');}}
-function openOrder(service){selectedService=service;selectedPrice=Number(servicePrices[service]);$('orderTitle').textContent=service+' REQUEST';$('orderPrice').textContent='Rs. '+price;$('orderPanel').classList.remove('hidden');$('orderPanel').scrollIntoView({behavior:'smooth'});}
+function openOrder(service){selectedService=service;selectedPrice=Number(servicePrices[service]);$('orderTitle').textContent=service+' REQUEST';$('orderPrice').textContent='Rs. '+selectedPrice.toLocaleString('en-PK');$('orderPanel').classList.remove('hidden');$('orderPanel').scrollIntoView({behavior:'smooth'});}
 function closeOrder(){$('orderPanel').classList.add('hidden');}
 async function submitOrder(){const number=$('waNumber').value.trim();if(!/^03\d{9}$/.test(number)){alert('درست پاکستانی واٹس ایپ نمبر درج کریں۔');return;}try{const d=await api('/api/requests',{method:'POST',body:JSON.stringify({service:selectedService,phone:number,amount:selectedPrice})});alert('درخواست جمع ہوگئی۔ Rs. '+d.charged+' بیلنس سے کٹ گئے۔');$('waNumber').value='';closeOrder();await refreshWallet();await loadHistory();}catch(e){if(e.message.toLowerCase().includes('insufficient'))alert('آپ کا بیلنس کم ہے۔ براہ کرم پہلے رقم جمع کروائیں۔');else alert(e.message);}}
 function openPayment(){$('paymentPanel').classList.remove('hidden');$('paymentPanel').scrollIntoView({behavior:'smooth'});}
@@ -31,3 +31,40 @@ async function submitPayment(){const amount=Number($('paymentAmount').value),met
 async function loadHistory(){const d=await api('/api/my-requests');const box=$('history');box.replaceChildren();if(!d.length){box.textContent='ابھی کوئی درخواست نہیں۔';return;}d.forEach(r=>{const el=document.createElement('div');el.className='request';el.textContent=`${r.service||r.reason} | نمبر: ${r.phone||''} | چارج: Rs. ${r.amount||0} | اسٹیٹس: ${r.status||'Pending'}`;box.append(el);});}
 async function loadPayments(){const d=await api('/api/my-payments');const box=$('paymentHistory');box.replaceChildren();if(!d.length){box.textContent='ابھی کوئی ادائیگی نہیں۔';return;}d.forEach(r=>{const el=document.createElement('div');el.className='request';el.textContent=`Rs. ${r.amount} | ${r.method||r.note||''} | ٹرانزیکشن: ${r.transactionID||'-'} | ${r.status||r.type||'Pending'}`;box.append(el);});}
 window.register=register;window.login=login;window.logout=logout;window.openOrder=openOrder;window.closeOrder=closeOrder;window.openPayment=openPayment;window.closePayment=closePayment;window.submitOrder=submitOrder;window.submitPayment=submitPayment;
+
+
+// Chrome / Android PWA installation (installs from Chrome; it does not download an APK file).
+let deferredInstallPrompt = null;
+const installWrap = document.getElementById('installWrap');
+const installBtn = document.getElementById('installBtn');
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (installWrap) installWrap.classList.remove('hidden');
+});
+
+if (installBtn) {
+  installBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) {
+      alert('Chrome میں اوپر تین نقطوں (⋮) پر ٹیپ کریں، پھر "Install app" یا "Add to Home screen" منتخب کریں۔');
+      return;
+    }
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installWrap?.classList.add('hidden');
+  });
+}
+
+window.addEventListener('appinstalled', () => {
+  installWrap?.classList.add('hidden');
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      console.warn('App install support could not be initialized:', err);
+    });
+  });
+}
