@@ -50,3 +50,11 @@ CHROME INSTALL OPTION
 - Host the site over HTTPS (Render provides HTTPS) and open it in Google Chrome.
 - If Chrome does not show the install prompt automatically, use Chrome menu (three dots) > Install app / Add to Home screen.
 - This is a PWA installation, not an APK download. This source ZIP does not contain a compiled .apk file. A separate Android build is required to distribute a real APK.
+
+
+PWA INSTALL FIX
+- Added valid 192x192 and 512x512 PNG icons.
+- Updated manifest with id, scope, start_url, standalone display and separate icon purposes.
+- Updated service worker with an app-shell cache and fetch handling.
+- After deployment, clear the old site data/service worker in Chrome and revisit the HTTPS site.
+- This remains a PWA installation, not a compiled APK.
