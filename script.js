@@ -19,6 +19,7 @@ const $ = id => document.getElementById(id);
 let currentUser = null;
 let selectedService = '';
 let selectedPrice = 0;
+let profileCreationInProgress = false;
 
 let servicePrices = {
   BAN: 1500,
@@ -34,6 +35,7 @@ function showPage(page) {
   $(page)?.classList.remove('hidden');
 }
 
+// API HELPER
 async function api(path, options = {}) {
   if (!currentUser) {
     throw new Error('Please login first.');
@@ -71,6 +73,8 @@ async function register() {
   }
 
   try {
+    profileCreationInProgress = true;
+
     const email = phone + '@whatsappcyber.local';
 
     const cred = await createUserWithEmailAndPassword(
@@ -80,9 +84,9 @@ async function register() {
     );
 
     await setDoc(doc(db, 'customers', cred.user.uid), {
-      name: name,
-      phone: phone,
-      email: email,
+      name,
+      phone,
+      email,
       balance: 0,
       blocked: false,
       deleted: false,
@@ -92,8 +96,11 @@ async function register() {
     alert('اکاؤنٹ بن گیا۔ اب آپ لاگ اِن ہیں۔');
 
   } catch (e) {
-    console.error(e);
+    console.error('Registration Error:', e);
     alert('اکاؤنٹ نہیں بن سکا: ' + e.message);
+
+  } finally {
+    profileCreationInProgress = false;
   }
 }
 
@@ -115,18 +122,26 @@ async function login() {
     );
 
   } catch (e) {
+    console.error('Login Error:', e);
     alert('لاگ اِن ناکام: ' + e.message);
   }
 }
 
 // LOGOUT
 async function logout() {
-  await signOut(auth);
+  try {
+    await signOut(auth);
+    showPage('login');
+  } catch (e) {
+    alert(e.message);
+  }
 }
 
 // AUTH CHECK
 onAuthStateChanged(auth, async user => {
   currentUser = user;
+
+  if (profileCreationInProgress) return;
 
   if (!user) {
     showPage('register');
@@ -139,7 +154,7 @@ onAuthStateChanged(auth, async user => {
     );
 
     if (!snap.exists()) {
-      throw new Error('Customer profile missing');
+      throw new Error('Customer profile missing. Please contact admin.');
     }
 
     const c = snap.data();
@@ -160,9 +175,8 @@ onAuthStateChanged(auth, async user => {
     await loadPayments();
 
   } catch (e) {
-    console.error(e);
+    console.error('Authentication Error:', e);
     alert(e.message);
-    await signOut(auth);
   }
 });
 
@@ -193,12 +207,17 @@ async function loadServicePrices() {
     });
 
   } catch (e) {
-    console.warn('Using default service prices.');
+    console.warn('Using default service prices:', e);
   }
 }
 
 // OPEN ORDER
 function openOrder(service) {
+  if (!servicePrices[service]) {
+    alert('Service price is not available.');
+    return;
+  }
+
   selectedService = service;
   selectedPrice = Number(servicePrices[service]);
 
@@ -214,6 +233,7 @@ function openOrder(service) {
   });
 }
 
+// CLOSE ORDER
 function closeOrder() {
   $('orderPanel').classList.add('hidden');
 }
@@ -251,6 +271,8 @@ async function submitOrder() {
     await loadHistory();
 
   } catch (e) {
+    console.error(e);
+
     if (e.message.toLowerCase().includes('insufficient')) {
       alert('آپ کا بیلنس کم ہے۔ براہ کرم پہلے رقم جمع کروائیں۔');
     } else {
@@ -259,7 +281,7 @@ async function submitOrder() {
   }
 }
 
-// PAYMENT
+// OPEN PAYMENT
 function openPayment() {
   $('paymentPanel').classList.remove('hidden');
 
@@ -268,6 +290,7 @@ function openPayment() {
   });
 }
 
+// CLOSE PAYMENT
 function closePayment() {
   $('paymentPanel').classList.add('hidden');
 }
@@ -307,6 +330,7 @@ async function submitPayment() {
     await loadPayments();
 
   } catch (e) {
+    console.error(e);
     alert(e.message);
   }
 }
@@ -363,6 +387,7 @@ async function loadPayments() {
 window.register = register;
 window.login = login;
 window.logout = logout;
+window.showPage = showPage;
 
 window.openOrder = openOrder;
 window.closeOrder = closeOrder;
