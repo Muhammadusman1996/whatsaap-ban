@@ -78,7 +78,8 @@ footer{text-align:center;color:#719b83;font-size:11px;padding:25px}
 <div class="card">
 <h2>WELCOME BACK 💚</h2>
 <p id="welcomeName" class="green"></p>
-<p class="small">Choose a service below.</p>
+<div class="request"><strong>💰 AVAILABLE BALANCE</strong><div id="walletBalance" class="price green">Rs. 0</div></div>
+<p class="small">Choose a service below. Service charges are deducted from your wallet only after a successful balance check.</p>
 <div class="actions">
 <button class="secondary" onclick="openPayment()">ADD PAYMENT</button>
 <button class="secondary" onclick="logout()">LOGOUT</button>
@@ -89,18 +90,27 @@ footer{text-align:center;color:#719b83;font-size:11px;padding:25px}
 <div class="service">
 <div class="icon">🚫</div>
 <h2>BAN WHATSAPP</h2>
-<div class="price">Rs. 1,500</div>
+<div class="price" id="priceBAN">Rs. 1,500</div>
 <p class="small">Official reporting and support-request assistance only. This service cannot directly ban an account.</p>
-<button onclick="openOrder('BAN',1500)">BAN REQUEST</button>
+<button id="btnBAN" onclick="openOrder('BAN')">BAN REQUEST</button>
 </div>
 
 <!-- UNBAN SERVICE -->
 <div class="service">
 <div class="icon">🛡️</div>
 <h2>UNBAN WHATSAPP</h2>
-<div class="price">Rs. 2,500</div>
+<div class="price" id="priceUNBAN">Rs. 2,500</div>
 <p class="small">Assistance preparing an official WhatsApp account recovery appeal.</p>
-<button onclick="openOrder('UNBAN',2500)">UNBAN REQUEST</button>
+<button id="btnUNBAN" onclick="openOrder('UNBAN')">UNBAN REQUEST</button>
+</div>
+
+<!-- CDR SERVICE: lawful, authorized records guidance only -->
+<div class="service">
+<div class="icon">📑</div>
+<h2>WHATSAPP CDR ASSISTANCE</h2>
+<div class="price" id="priceCDR">Rs. 3,000</div>
+<p class="small">Guidance for requesting your own records or records you are legally authorized to access. We do not retrieve another person's private call or message records.</p>
+<button id="btnCDR" onclick="openOrder('CDR')">CDR REQUEST</button>
 </div>
 
 <!-- PVR SERVICE -->
@@ -109,11 +119,11 @@ footer{text-align:center;color:#719b83;font-size:11px;padding:25px}
 <h2>WHATSAPP PVR</h2>
 <div class="price">Contact Admin</div>
 <p class="small">Contact Admin for PVR service details and price.</p>
-<button onclick="openOrder('PVR',0)">PVR REQUEST</button>
+<button onclick="window.open('https://wa.me/923216720399','_blank','noopener')">PVR REQUEST</button>
 </div>
 
 <!-- ORDER FORM -->
-<div id="order" class="card hidden">
+<div id="orderPanel" class="card hidden">
 <h2 id="orderTitle">SERVICE REQUEST</h2>
 <div id="orderPrice" class="price green"></div>
 <p class="small">Enter your WhatsApp number.</p>
@@ -123,9 +133,9 @@ footer{text-align:center;color:#719b83;font-size:11px;padding:25px}
 </div>
 
 <!-- PAYMENT FORM -->
-<div id="payment" class="card hidden">
+<div id="paymentPanel" class="card hidden">
 <h2>💳 ADD PAYMENT</h2>
-<p class="small">Enter your payment details below.</p>
+<p class="small">JazzCash / bank payment details submit کریں۔ ایڈمن منظوری کے بعد رقم آپ کے والٹ میں شامل ہوگی۔</p>
 
 <label class="small">Payment Amount (Rs.)</label>
 <input id="paymentAmount" type="number" min="1" placeholder="Enter Amount">
@@ -167,324 +177,7 @@ footer{text-align:center;color:#719b83;font-size:11px;padding:25px}
 
 <footer>WHATSAPP CYBER • CUSTOMER REQUEST PORTAL</footer>
 
-<script>
-const USERS_KEY="wa_cyber_users";
-const REQUESTS_KEY="wa_cyber_requests";
-const PAYMENTS_KEY="wa_cyber_payments";
-
-let currentUser=null;
-let selectedService="";
-let selectedPrice=0;
-let deferredInstallPrompt=null;
-
-function getData(key){
- try{
-  return JSON.parse(localStorage.getItem(key)||"[]");
- }catch(e){
-  return [];
- }
-}
-
-function saveData(key,data){
- localStorage.setItem(key,JSON.stringify(data));
-}
-
-function showPage(page){
- ["register","login","dashboard"].forEach(id=>{
-  document.getElementById(id).classList.add("hidden");
- });
- document.getElementById(page).classList.remove("hidden");
-}
-
-function register(){
- const name=document.getElementById("regName").value.trim();
- const phone=document.getElementById("regPhone").value.trim();
- const password=document.getElementById("regPass").value;
-
- if(!name||!/^03\d{9}$/.test(phone)||password.length<6){
-  alert("Enter your name, valid Pakistani mobile number and password of at least 6 characters.");
-  return;
- }
-
- const users=getData(USERS_KEY);
-
- if(users.some(u=>u.phone===phone)){
-  alert("Account already exists. Please login.");
-  return;
- }
-
- users.push({name,phone,password});
- saveData(USERS_KEY,users);
-
- alert("Account created successfully. Please login.");
- document.getElementById("logPhone").value=phone;
- showPage("login");
-}
-
-function login(){
- const phone=document.getElementById("logPhone").value.trim();
- const password=document.getElementById("logPass").value;
-
- const user=getData(USERS_KEY).find(
-  u=>u.phone===phone&&u.password===password
- );
-
- if(!user){
-  alert("Incorrect mobile number or password.");
-  return;
- }
-
- currentUser=user;
- document.getElementById("welcomeName").textContent=user.name;
-
- showPage("dashboard");
- renderHistory();
- renderPayments();
-}
-
-function logout(){
- currentUser=null;
- closeOrder();
- closePayment();
- document.getElementById("logPass").value="";
- showPage("login");
-}
-
-function openOrder(type,price){
- selectedService=type;
- selectedPrice=price;
-
- document.getElementById("orderTitle").textContent=type+" WHATSAPP REQUEST";
- document.getElementById("orderPrice").textContent=
-  price>0?"Rs. "+price:"Contact Admin for price";
-
- closePayment();
- document.getElementById("order").classList.remove("hidden");
- document.getElementById("order").scrollIntoView({behavior:"smooth"});
-}
-
-function closeOrder(){
- document.getElementById("order").classList.add("hidden");
-}
-
-async function submitOrder(){
- if(!currentUser){
-  alert("Please login first.");
-  showPage("login");
-  return;
- }
-
- const number=document.getElementById("waNumber").value.trim();
-
- if(!/^03\d{9}$/.test(number)){
-  alert("Enter a valid Pakistani WhatsApp number.");
-  return;
- }
-
- const request={
-  id:"WA"+Date.now(),
-  customerName:currentUser.name,
-  customerPhone:currentUser.phone,
-  whatsappNumber:number,
-  service:selectedService,
-  price:selectedPrice,
-  status:"Pending",
-  date:new Date().toLocaleString()
- };
-
- // Optional backend sync if /api/requests is wired
- if(selectedPrice>0){
-  try{
-   const res=await fetch("/api/requests",{
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({
-     customerId:currentUser.phone,
-     phone:number,
-     reason:selectedService+" WHATSAPP REQUEST",
-     amount:selectedPrice
-    })
-   });
-   if(res.ok){
-    const data=await res.json();
-    if(data.requestId)request.id=data.requestId;
-   }
-  }catch(_e){}
- }
-
- const requests=getData(REQUESTS_KEY);
- requests.push(request);
- saveData(REQUESTS_KEY,requests);
-
- document.getElementById("waNumber").value="";
- closeOrder();
-
- alert("REQUEST SUBMITTED!\nRequest ID: "+request.id);
- renderHistory();
-}
-
-function openPayment(){
- closeOrder();
- document.getElementById("payment").classList.remove("hidden");
- document.getElementById("payment").scrollIntoView({behavior:"smooth"});
-}
-
-function closePayment(){
- document.getElementById("payment").classList.add("hidden");
-}
-
-function submitPayment(){
- if(!currentUser){
-  alert("Please login first.");
-  showPage("login");
-  return;
- }
-
- const amount=Number(document.getElementById("paymentAmount").value);
- const method=document.getElementById("paymentMethod").value.trim();
- const transaction=document.getElementById("paymentTrx").value.trim();
- const file=document.getElementById("paymentPhoto").files[0];
-
- if(!amount||amount<=0){
-  alert("Enter a valid payment amount.");
-  return;
- }
-
- if(!method||!transaction){
-  alert("Enter payment method and transaction ID.");
-  return;
- }
-
- if(file&&file.size>2*1024*1024){
-  alert("Screenshot must be smaller than 2 MB.");
-  return;
- }
-
- const payment={
-  id:"PAY"+Date.now(),
-  customerName:currentUser.name,
-  customerPhone:currentUser.phone,
-  amount:amount,
-  method:method,
-  transactionID:transaction,
-  screenshotName:file?file.name:"",
-  status:"Pending",
-  date:new Date().toLocaleString()
- };
-
- const payments=getData(PAYMENTS_KEY);
- payments.push(payment);
- saveData(PAYMENTS_KEY,payments);
-
- document.getElementById("paymentAmount").value="";
- document.getElementById("paymentMethod").value="";
- document.getElementById("paymentTrx").value="";
- document.getElementById("paymentPhoto").value="";
-
- closePayment();
-
- alert("PAYMENT SUBMITTED SUCCESSFULLY!\nPayment ID: "+payment.id);
- renderPayments();
-}
-
-function escapeHTML(value){
- return String(value).replace(/[&<>"']/g,c=>({
-  "&":"&amp;",
-  "<":"&lt;",
-  ">":"&gt;",
-  '"':"&quot;",
-  "'":"&#39;"
- }[c]));
-}
-
-function getStatusClass(status){
- const s=String(status||"Pending").toLowerCase();
- if(s.includes("process"))return "process";
- if(s.includes("approve")||s.includes("complet"))return "done";
- if(s.includes("reject"))return "rejected";
- return "pending";
-}
-
-function formatStatusLabel(status){
- const s=String(status||"Pending");
- if(s.toLowerCase()==="approved")return "Completed / Approved";
- return s;
-}
-
-function renderHistory(){
- if(!currentUser)return;
-
- const requests=getData(REQUESTS_KEY)
-  .filter(r=>r.customerPhone===currentUser.phone)
-  .reverse();
-
- const box=document.getElementById("history");
-
- if(!requests.length){
-  box.textContent="No requests submitted yet.";
-  return;
- }
-
- box.innerHTML=requests.map(r=>`
-  <div class="request">
-   <strong>${escapeHTML(r.service)} REQUEST</strong>
-   <p>Request ID: ${escapeHTML(r.id)}</p>
-   <p>WhatsApp Number: ${escapeHTML(r.whatsappNumber)}</p>
-   <p>Price: ${r.price? "Rs. "+r.price:"Contact Admin"}</p>
-   <p>Statement: <span class="status ${getStatusClass(r.status)}">${escapeHTML(formatStatusLabel(r.status))}</span></p>
-   <p class="small">${escapeHTML(r.date)}</p>
-  </div>
- `).join("");
-}
-
-function renderPayments(){
- if(!currentUser)return;
-
- const payments=getData(PAYMENTS_KEY)
-  .filter(p=>p.customerPhone===currentUser.phone)
-  .reverse();
-
- const box=document.getElementById("paymentHistory");
-
- if(!payments.length){
-  box.textContent="No payments submitted yet.";
-  return;
- }
-
- box.innerHTML=payments.map(p=>`
-  <div class="request">
-   <strong>PAYMENT</strong>
-   <p>Payment ID: ${escapeHTML(p.id)}</p>
-   <p>Amount: Rs. ${p.amount}</p>
-   <p>Method: ${escapeHTML(p.method)}</p>
-   <p>Transaction ID: ${escapeHTML(p.transactionID)}</p>
-   <p>Statement: <span class="status ${getStatusClass(p.status)}">${escapeHTML(formatStatusLabel(p.status))}</span></p>
-   <p class="small">${escapeHTML(p.date)}</p>
-  </div>
- `).join("");
-}
-
-// PWA Install Prompt
-window.addEventListener("beforeinstallprompt",e=>{
- e.preventDefault();
- deferredInstallPrompt=e;
- document.getElementById("installWrap").classList.remove("hidden");
-});
-
-document.getElementById("installBtn").addEventListener("click",async()=>{
- if(!deferredInstallPrompt)return;
- deferredInstallPrompt.prompt();
- await deferredInstallPrompt.userChoice;
- deferredInstallPrompt=null;
- document.getElementById("installWrap").classList.add("hidden");
-});
-
-if("serviceWorker" in navigator){
- window.addEventListener("load",()=>{
-  navigator.serviceWorker.register("/sw.js").catch(()=>{});
- });
-}
-</script>
+<script type="module" src="/script.js"></script>
 
 </body>
 </html>
