@@ -1,58 +1,404 @@
+
 import { auth, db } from './firebase-config.js';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
-import { doc, setDoc, getDoc, collection, query, where, getDocs } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
+
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
+
+import {
+  doc,
+  setDoc,
+  getDoc
+} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
+
 const $ = id => document.getElementById(id);
-let currentUser = null, selectedService = '', selectedPrice = 0, servicePrices = {BAN:1500,UNBAN:2500,CDR:3000};
-function showPage(page){ ['register','login','dashboard'].forEach(id=>$(id)?.classList.add('hidden')); $(page)?.classList.remove('hidden'); }
-async function api(path, options={}){
- if(!currentUser) throw new Error('Please login first.');
- const token=await currentUser.getIdToken();
- const res=await fetch(path,{...options,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,...(options.headers||{})}});
- const data=await res.json().catch(()=>({})); if(!res.ok) throw new Error(data.error||'Request failed'); return data;
-}
-async function register(){
- const name=$('regName').value.trim(), phone=$('regPhone').value.trim(), password=$('regPass').value;
- if(!name||!/^03\d{9}$/.test(phone)||password.length<6){alert('درست نام، پاکستانی موبائل نمبر اور کم از کم 6 حروف کا پاس ورڈ درج کریں۔');return;}
- try{const cred=await createUserWithEmailAndPassword(auth,phone+'@whatsappcyber.local',password);
- await setDoc(doc(db,'customers',cred.user.uid),{name,phone,email:phone+'@whatsappcyber.local',balance:0,blocked:false,deleted:false,createdAt:new Date()});
- alert('اکاؤنٹ بن گیا۔ اب آپ لاگ اِن ہیں۔');}catch(e){alert(e.message);}
-}
-async function login(){const phone=$('logPhone').value.trim(),password=$('logPass').value;if(!/^03\d{9}$/.test(phone)||!password){alert('موبائل نمبر اور پاس ورڈ درج کریں۔');return;}try{await signInWithEmailAndPassword(auth,phone+'@whatsappcyber.local',password);}catch(e){alert('لاگ اِن ناکام: '+e.message);}}
-async function logout(){await signOut(auth);}
-onAuthStateChanged(auth,async user=>{currentUser=user;if(!user){showPage('login');return;}try{const snap=await getDoc(doc(db,'customers',user.uid));if(!snap.exists())throw new Error('Customer profile missing');const c=snap.data();if(c.blocked||c.deleted){alert('آپ کا اکاؤنٹ بند ہے۔ ایڈمن سے رابطہ کریں۔');await signOut(auth);return;} $('welcomeName').textContent=c.name||'Customer';showPage('dashboard');await loadServicePrices();await refreshWallet();await loadHistory();await loadPayments();}catch(e){alert(e.message);await signOut(auth);}});
-async function refreshWallet(){const d=await api('/api/me');$('walletBalance').textContent='Rs. '+Number(d.balance||0).toLocaleString('en-PK');}
-async function loadServicePrices(){try{const r=await fetch('/api/service-prices');if(!r.ok)throw new Error('');servicePrices=await r.json();['BAN','UNBAN','CDR'].forEach(k=>{const el=$('price'+k);if(el)el.textContent='Rs. '+Number(servicePrices[k]||0).toLocaleString('en-PK');});}catch(e){console.warn('Using default service prices.');}}
-function openOrder(service){selectedService=service;selectedPrice=Number(servicePrices[service]);$('orderTitle').textContent=service+' REQUEST';$('orderPrice').textContent='Rs. '+selectedPrice.toLocaleString('en-PK');$('orderPanel').classList.remove('hidden');$('orderPanel').scrollIntoView({behavior:'smooth'});}
-function closeOrder(){$('orderPanel').classList.add('hidden');}
-async function submitOrder(){const number=$('waNumber').value.trim();if(!/^03\d{9}$/.test(number)){alert('درست پاکستانی واٹس ایپ نمبر درج کریں۔');return;}try{const d=await api('/api/requests',{method:'POST',body:JSON.stringify({service:selectedService,phone:number,amount:selectedPrice})});alert('درخواست جمع ہوگئی۔ Rs. '+d.charged+' بیلنس سے کٹ گئے۔');$('waNumber').value='';closeOrder();await refreshWallet();await loadHistory();}catch(e){if(e.message.toLowerCase().includes('insufficient'))alert('آپ کا بیلنس کم ہے۔ براہ کرم پہلے رقم جمع کروائیں۔');else alert(e.message);}}
-function openPayment(){$('paymentPanel').classList.remove('hidden');$('paymentPanel').scrollIntoView({behavior:'smooth'});}
-function closePayment(){$('paymentPanel').classList.add('hidden');}
-async function submitPayment(){const amount=Number($('paymentAmount').value),method=$('paymentMethod').value.trim(),transaction=$('paymentTrx').value.trim();if(!Number.isFinite(amount)||amount<1||!method||!transaction){alert('رقم، ادائیگی کا طریقہ اور ٹرانزیکشن ID درج کریں۔');return;}try{const d=await api('/api/payment-requests',{method:'POST',body:JSON.stringify({amount,method,transactionID:transaction})});alert('ادائیگی کی درخواست جمع ہوگئی۔ ایڈمن کی منظوری کے بعد بیلنس شامل ہوگا۔ ID: '+d.id);$('paymentAmount').value=$('paymentMethod').value=$('paymentTrx').value='';closePayment();await loadPayments();}catch(e){alert(e.message);}}
-async function loadHistory(){const d=await api('/api/my-requests');const box=$('history');box.replaceChildren();if(!d.length){box.textContent='ابھی کوئی درخواست نہیں۔';return;}d.forEach(r=>{const el=document.createElement('div');el.className='request';el.textContent=`${r.service||r.reason} | نمبر: ${r.phone||''} | چارج: Rs. ${r.amount||0} | اسٹیٹس: ${r.status||'Pending'}`;box.append(el);});}
-async function loadPayments(){const d=await api('/api/my-payments');const box=$('paymentHistory');box.replaceChildren();if(!d.length){box.textContent='ابھی کوئی ادائیگی نہیں۔';return;}d.forEach(r=>{const el=document.createElement('div');el.className='request';el.textContent=`Rs. ${r.amount} | ${r.method||r.note||''} | ٹرانزیکشن: ${r.transactionID||'-'} | ${r.status||r.type||'Pending'}`;box.append(el);});}
-window.register=register;window.login=login;window.logout=logout;window.openOrder=openOrder;window.closeOrder=closeOrder;window.openPayment=openPayment;window.closePayment=closePayment;window.submitOrder=submitOrder;window.submitPayment=submitPayment;
 
+let currentUser = null;
+let selectedService = '';
+let selectedPrice = 0;
 
-// Chrome / Android PWA installation (installs from Chrome; it does not download an APK file).
+let servicePrices = {
+  BAN: 1500,
+  UNBAN: 2500,
+  CDR: 3000
+};
+
+function showPage(page) {
+  ['register', 'login', 'dashboard'].forEach(id => {
+    $(id)?.classList.add('hidden');
+  });
+
+  $(page)?.classList.remove('hidden');
+}
+
+async function api(path, options = {}) {
+  if (!currentUser) {
+    throw new Error('Please login first.');
+  }
+
+  const token = await currentUser.getIdToken();
+
+  const res = await fetch(path, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + token,
+      ...(options.headers || {})
+    }
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(data.error || 'Request failed');
+  }
+
+  return data;
+}
+
+// CREATE ACCOUNT
+async function register() {
+  const name = $('regName').value.trim();
+  const phone = $('regPhone').value.trim();
+  const password = $('regPass').value;
+
+  if (!name || !/^03\d{9}$/.test(phone) || password.length < 6) {
+    alert('درست نام، پاکستانی موبائل نمبر اور کم از کم 6 حروف کا پاس ورڈ درج کریں۔');
+    return;
+  }
+
+  try {
+    const email = phone + '@whatsappcyber.local';
+
+    const cred = await createUserWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
+
+    await setDoc(doc(db, 'customers', cred.user.uid), {
+      name: name,
+      phone: phone,
+      email: email,
+      balance: 0,
+      blocked: false,
+      deleted: false,
+      createdAt: new Date()
+    });
+
+    alert('اکاؤنٹ بن گیا۔ اب آپ لاگ اِن ہیں۔');
+
+  } catch (e) {
+    console.error(e);
+    alert('اکاؤنٹ نہیں بن سکا: ' + e.message);
+  }
+}
+
+// LOGIN
+async function login() {
+  const phone = $('logPhone').value.trim();
+  const password = $('logPass').value;
+
+  if (!/^03\d{9}$/.test(phone) || !password) {
+    alert('موبائل نمبر اور پاس ورڈ درج کریں۔');
+    return;
+  }
+
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      phone + '@whatsappcyber.local',
+      password
+    );
+
+  } catch (e) {
+    alert('لاگ اِن ناکام: ' + e.message);
+  }
+}
+
+// LOGOUT
+async function logout() {
+  await signOut(auth);
+}
+
+// AUTH CHECK
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+
+  if (!user) {
+    showPage('register');
+    return;
+  }
+
+  try {
+    const snap = await getDoc(
+      doc(db, 'customers', user.uid)
+    );
+
+    if (!snap.exists()) {
+      throw new Error('Customer profile missing');
+    }
+
+    const c = snap.data();
+
+    if (c.blocked || c.deleted) {
+      alert('آپ کا اکاؤنٹ بند ہے۔ ایڈمن سے رابطہ کریں۔');
+      await signOut(auth);
+      return;
+    }
+
+    $('welcomeName').textContent = c.name || 'Customer';
+
+    showPage('dashboard');
+
+    await loadServicePrices();
+    await refreshWallet();
+    await loadHistory();
+    await loadPayments();
+
+  } catch (e) {
+    console.error(e);
+    alert(e.message);
+    await signOut(auth);
+  }
+});
+
+// WALLET
+async function refreshWallet() {
+  const d = await api('/api/me');
+
+  $('walletBalance').textContent =
+    'Rs. ' + Number(d.balance || 0).toLocaleString('en-PK');
+}
+
+// SERVICE PRICES
+async function loadServicePrices() {
+  try {
+    const r = await fetch('/api/service-prices');
+
+    if (!r.ok) throw new Error('Price loading failed');
+
+    servicePrices = await r.json();
+
+    ['BAN', 'UNBAN', 'CDR'].forEach(k => {
+      const el = $('price' + k);
+
+      if (el) {
+        el.textContent =
+          'Rs. ' + Number(servicePrices[k] || 0).toLocaleString('en-PK');
+      }
+    });
+
+  } catch (e) {
+    console.warn('Using default service prices.');
+  }
+}
+
+// OPEN ORDER
+function openOrder(service) {
+  selectedService = service;
+  selectedPrice = Number(servicePrices[service]);
+
+  $('orderTitle').textContent = service + ' REQUEST';
+
+  $('orderPrice').textContent =
+    'Rs. ' + selectedPrice.toLocaleString('en-PK');
+
+  $('orderPanel').classList.remove('hidden');
+
+  $('orderPanel').scrollIntoView({
+    behavior: 'smooth'
+  });
+}
+
+function closeOrder() {
+  $('orderPanel').classList.add('hidden');
+}
+
+// SUBMIT ORDER
+async function submitOrder() {
+  const number = $('waNumber').value.trim();
+
+  if (!/^03\d{9}$/.test(number)) {
+    alert('درست پاکستانی واٹس ایپ نمبر درج کریں۔');
+    return;
+  }
+
+  try {
+    const d = await api('/api/requests', {
+      method: 'POST',
+      body: JSON.stringify({
+        service: selectedService,
+        phone: number,
+        amount: selectedPrice
+      })
+    });
+
+    alert(
+      'درخواست جمع ہوگئی۔ Rs. ' +
+      d.charged +
+      ' بیلنس سے کٹ گئے۔'
+    );
+
+    $('waNumber').value = '';
+
+    closeOrder();
+
+    await refreshWallet();
+    await loadHistory();
+
+  } catch (e) {
+    if (e.message.toLowerCase().includes('insufficient')) {
+      alert('آپ کا بیلنس کم ہے۔ براہ کرم پہلے رقم جمع کروائیں۔');
+    } else {
+      alert(e.message);
+    }
+  }
+}
+
+// PAYMENT
+function openPayment() {
+  $('paymentPanel').classList.remove('hidden');
+
+  $('paymentPanel').scrollIntoView({
+    behavior: 'smooth'
+  });
+}
+
+function closePayment() {
+  $('paymentPanel').classList.add('hidden');
+}
+
+// SUBMIT PAYMENT
+async function submitPayment() {
+  const amount = Number($('paymentAmount').value);
+  const method = $('paymentMethod').value.trim();
+  const transaction = $('paymentTrx').value.trim();
+
+  if (!Number.isFinite(amount) || amount < 1 || !method || !transaction) {
+    alert('رقم، ادائیگی کا طریقہ اور ٹرانزیکشن ID درج کریں۔');
+    return;
+  }
+
+  try {
+    const d = await api('/api/payment-requests', {
+      method: 'POST',
+      body: JSON.stringify({
+        amount,
+        method,
+        transactionID: transaction
+      })
+    });
+
+    alert(
+      'ادائیگی کی درخواست جمع ہوگئی۔ ایڈمن کی منظوری کے بعد بیلنس شامل ہوگا۔ ID: ' +
+      d.id
+    );
+
+    $('paymentAmount').value = '';
+    $('paymentMethod').value = '';
+    $('paymentTrx').value = '';
+
+    closePayment();
+
+    await loadPayments();
+
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+// REQUEST HISTORY
+async function loadHistory() {
+  const d = await api('/api/my-requests');
+  const box = $('history');
+
+  box.replaceChildren();
+
+  if (!d.length) {
+    box.textContent = 'ابھی کوئی درخواست نہیں۔';
+    return;
+  }
+
+  d.forEach(r => {
+    const el = document.createElement('div');
+
+    el.className = 'request';
+
+    el.textContent =
+      `${r.service || r.reason} | نمبر: ${r.phone || ''} | چارج: Rs. ${r.amount || 0} | اسٹیٹس: ${r.status || 'Pending'}`;
+
+    box.append(el);
+  });
+}
+
+// PAYMENT HISTORY
+async function loadPayments() {
+  const d = await api('/api/my-payments');
+  const box = $('paymentHistory');
+
+  box.replaceChildren();
+
+  if (!d.length) {
+    box.textContent = 'ابھی کوئی ادائیگی نہیں۔';
+    return;
+  }
+
+  d.forEach(r => {
+    const el = document.createElement('div');
+
+    el.className = 'request';
+
+    el.textContent =
+      `Rs. ${r.amount} | ${r.method || r.note || ''} | ٹرانزیکشن: ${r.transactionID || '-'} | ${r.status || r.type || 'Pending'}`;
+
+    box.append(el);
+  });
+}
+
+// MAKE FUNCTIONS AVAILABLE TO HTML
+window.register = register;
+window.login = login;
+window.logout = logout;
+
+window.openOrder = openOrder;
+window.closeOrder = closeOrder;
+window.submitOrder = submitOrder;
+
+window.openPayment = openPayment;
+window.closePayment = closePayment;
+window.submitPayment = submitPayment;
+
+// PWA INSTALL
 let deferredInstallPrompt = null;
-const installWrap = document.getElementById('installWrap');
-const installBtn = document.getElementById('installBtn');
 
-window.addEventListener('beforeinstallprompt', (event) => {
+const installWrap = $('installWrap');
+const installBtn = $('installBtn');
+
+window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
+
   deferredInstallPrompt = event;
-  if (installWrap) installWrap.classList.remove('hidden');
+
+  installWrap?.classList.remove('hidden');
 });
 
 if (installBtn) {
   installBtn.addEventListener('click', async () => {
     if (!deferredInstallPrompt) {
-      alert('Chrome میں اوپر تین نقطوں (⋮) پر ٹیپ کریں، پھر "Install app" یا "Add to Home screen" منتخب کریں۔');
+      alert('Chrome کے تین نقطوں سے Install app یا Add to Home screen منتخب کریں۔');
       return;
     }
+
     deferredInstallPrompt.prompt();
+
     await deferredInstallPrompt.userChoice;
+
     deferredInstallPrompt = null;
+
     installWrap?.classList.add('hidden');
   });
 }
@@ -61,10 +407,12 @@ window.addEventListener('appinstalled', () => {
   installWrap?.classList.add('hidden');
 });
 
+// SERVICE WORKER
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
-      console.warn('App install support could not be initialized:', err);
-    });
+    navigator.serviceWorker.register('/sw.js')
+      .catch(err => {
+        console.warn('Service Worker Error:', err);
+      });
   });
 }
