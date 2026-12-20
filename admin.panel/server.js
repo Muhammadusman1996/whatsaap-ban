@@ -17,9 +17,22 @@ if (!admin.apps.length) {
     throw new Error('FIREBASE_SERVICE_ACCOUNT is missing in Render.');
   }
 
-  const serviceAccount = JSON.parse(
-    process.env.FIREBASE_SERVICE_ACCOUNT
-  );
+  let serviceAccount;
+  try {
+    serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+  } catch (error) {
+    console.error('FIREBASE_SERVICE_ACCOUNT is not valid JSON:', error.message);
+    throw new Error('FIREBASE_SERVICE_ACCOUNT must contain the complete service-account JSON.');
+  }
+
+  // Some hosting dashboards preserve escaped newline characters in environment values.
+  if (typeof serviceAccount.private_key === 'string') {
+    serviceAccount.private_key = serviceAccount.private_key.replace(/\\\\n/g, '\\n');
+  }
+
+  if (!serviceAccount.project_id || !serviceAccount.client_email || !serviceAccount.private_key) {
+    throw new Error('FIREBASE_SERVICE_ACCOUNT is missing project_id, client_email, or private_key.');
+  }
 
   admin.initializeApp({
     credential: admin.credential.cert(serviceAccount)
@@ -508,8 +521,20 @@ app.post(
 // Serve website files
 app.use(express.static(path.join(__dirname, '..')));
 
-app.get('/admin', (req, res) => {
-  res.sendFile(path.join(__dirname, 'admin.html'));
+// Admin panel entry points. Keep both URLs working, including trailing slash.
+app.get(['/admin', '/admin/'], (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.sendFile(path.join(__dirname, 'admin.html'), error => {
+    if (error) {
+      console.error('Could not serve admin.html:', error.message);
+      if (!res.headersSent) res.status(500).send('Admin panel file could not be loaded.');
+    }
+  });
+});
+
+// Lightweight deployment check; does not expose secrets or Firebase credentials.
+app.get('/healthz', (req, res) => {
+  res.status(200).json({ ok: true, service: 'whatsapp-cyber-admin' });
 });
 
 app.get('/', (req, res) => {
@@ -519,6 +544,11 @@ app.get('/', (req, res) => {
 // Start server
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`WhatsApp Cyber server running on port ${PORT}`);
+});
+
+server.on('error', error => {
+  console.error('Server startup error:', error);
+  process.exit(1);
 });
